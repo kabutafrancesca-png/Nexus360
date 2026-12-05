@@ -1,5 +1,75 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Contract Management</h1>
-<div class="card"><p>Module skeleton. Owner: Member 6. Build your pages here.</p></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <h1 style="margin:0;">Contracts</h1>
+  <a href="{{ url_for('contracts.new') }}" class="btn">+ New Contract</a>
+</div>
+
+<!-- Renewal alerts -->
+{% if renewals %}
+<div class="card" style="border-left:4px solid var(--accent);margin-bottom:20px;padding:14px 18px;">
+  <h3 style="margin:0 0 12px;color:var(--accent);">⚠ Renewals Due (next 180 days)</h3>
+  <table class="table">
+    <thead><tr><th>Ref</th><th>Account</th><th>Title</th><th>Expiry</th><th>Days Left</th><th>ACV</th></tr></thead>
+    <tbody>
+    {% for c in renewals %}
+    <tr>
+      <td><a href="{{ url_for('contracts.detail', contract_id=c.id) }}">{{ c.contract_number or c.id[:8] }}</a></td>
+      <td>{{ c.company_name }}</td>
+      <td>{{ c.title }}</td>
+      <td>{{ c.expiry_date }}</td>
+      <td>
+        <span class="badge {{ 'at_risk' if c.days_left <= 30 else 'bronze' if c.days_left <= 60 else 'silver' if c.days_left <= 90 else '' }}">
+          {{ c.days_left }}d
+        </span>
+      </td>
+      <td>${{ "{:,.0f}".format(c.annual_value or 0) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Filters -->
+<div class="card" style="padding:12px 16px;margin-bottom:14px;">
+  <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <input name="q" placeholder="Search…" value="{{ q }}"
+           style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;min-width:200px;">
+    <select name="status" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;">
+      <option value="">All Statuses</option>
+      {% for s in ['draft','in_review','pending_signature','active','expired','terminated','renewed'] %}
+        <option value="{{ s }}" {{ 'selected' if s==status }}>{{ s.replace('_',' ').title() }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Filter</button>
+    <a href="{{ url_for('contracts.index') }}" class="btn btn-outline">Clear</a>
+  </form>
+</div>
+
+<!-- Contract table -->
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="table">
+    <thead>
+      <tr><th>Ref</th><th>Account</th><th>Title</th><th>Type</th><th>Status</th><th>Expiry</th><th>ACV (USD)</th></tr>
+    </thead>
+    <tbody>
+    {% for c in contracts %}
+    <tr>
+      <td><a href="{{ url_for('contracts.detail', contract_id=c.id) }}" style="font-weight:600;">
+        {{ c.contract_number or c.id[:8] }}</a></td>
+      <td>{{ c.company_name }}</td>
+      <td>{{ c.title }}</td>
+      <td><span class="badge">{{ c.type.upper() }}</span></td>
+      <td><span class="badge {{ 'active' if c.status=='active' else 'at_risk' if c.status in ['expired','terminated'] else '' }}">
+        {{ c.status.replace('_',' ') }}</span></td>
+      <td>{{ c.expiry_date or '—' }}</td>
+      <td>${{ "{:,.0f}".format(c.annual_value or 0) }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:28px;">No contracts found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

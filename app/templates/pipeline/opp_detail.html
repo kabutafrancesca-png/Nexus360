@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
+  <div>
+    <h1 style="margin:0;">{{ opp.name }}</h1>
+    <span style="color:var(--text-muted);">{{ opp.company_name }}</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <span class="badge {{ opp.maturity }}" style="font-size:.9rem;padding:5px 12px;">{{ opp.maturity.title() }}</span>
+    <span class="badge" style="font-size:.9rem;padding:5px 12px;">{{ opp.stage.replace('_',' ').title() }}</span>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:20px;">
+  <div class="card" style="text-align:center;">
+    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Amount</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--brand);">${{ "{:,.0f}".format(opp.amount or 0) }}</div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Weighted</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--cyan);">${{ "{:,.0f}".format(opp.weighted_amount or 0) }}</div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Win Prob.</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--brand);">{{ opp.win_probability }}%</div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Maturity Score</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--brand);">{{ opp.maturity_score }}/100</div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Close Date</div>
+    <div style="font-size:1.1rem;font-weight:700;color:var(--brand);">{{ opp.expected_close or '—' }}</div>
+  </div>
+</div>
+
+<!-- Stage change -->
+<div class="card" style="margin-bottom:16px;">
+  <h3 style="margin:0 0 12px;">Move Stage</h3>
+  <form method="post" action="{{ url_for('pipeline.opp_stage', opp_id=opp.id) }}"
+        style="display:flex;gap:8px;flex-wrap:wrap;">
+    {% for s in ['qualification','discovery','proposal','negotiation','contract_review','closed_won','closed_lost'] %}
+    <button class="btn {{ '' if opp.stage != s else 'btn-outline' }}" name="stage" value="{{ s }}"
+            type="submit" style="font-size:.82rem;padding:6px 12px;">
+      {{ s.replace('_',' ').title() }}
+    </button>
+    {% endfor %}
+  </form>
+</div>
+
+<!-- History -->
+<div class="card">
+  <h3 style="margin:0 0 12px;">Change History</h3>
+  {% for h in history %}
+  <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:.85rem;">
+    <span style="color:var(--text-muted);">{{ h.changed_at[:16] if h.changed_at else '' }}</span>
+    &mdash; {{ h.reason or 'update' }}
+    {% if h.from_maturity and h.to_maturity and h.from_maturity != h.to_maturity %}
+      <span class="badge {{ h.from_maturity }}">{{ h.from_maturity }}</span> →
+      <span class="badge {{ h.to_maturity }}">{{ h.to_maturity }}</span>
+    {% endif %}
+    {% if h.from_stage and h.to_stage and h.from_stage != h.to_stage %}
+      {{ h.from_stage }} → {{ h.to_stage }}
+    {% endif %}
+    <span style="color:var(--text-muted);">by {{ h.changed_by_name or 'system' }}</span>
+  </div>
+  {% else %}
+  <p style="color:var(--text-muted);">No history yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

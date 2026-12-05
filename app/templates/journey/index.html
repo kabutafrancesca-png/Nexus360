@@ -1,5 +1,36 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Experiential Journey Tracker</h1>
-<div class="card"><p>Module skeleton. Owner: Member 3. Build your pages here.</p></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <h1 style="margin:0;">Journey Tracker</h1>
+  <div style="display:flex;gap:8px;">
+    <a href="{{ url_for('journey.tasks') }}" class="btn btn-outline">📋 My Tasks</a>
+    <a href="{{ url_for('journey.event_new') }}" class="btn">+ Log Engagement</a>
+  </div>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="table">
+    <thead>
+      <tr><th>Date</th><th>Account</th><th>Type</th><th>Title</th><th>Opportunity</th><th>Qualifying</th></tr>
+    </thead>
+    <tbody>
+    {% for e in events %}
+    <tr>
+      <td style="font-size:.85rem;">{{ e.event_date[:10] if e.event_date else '—' }}</td>
+      <td><a href="{{ url_for('cims.account_detail', account_id=e.account_id) }}">{{ e.company_name }}</a></td>
+      <td><span class="badge">{{ e.type.replace('_',' ') }}</span></td>
+      <td><a href="{{ url_for('journey.event_detail', event_id=e.id) }}">{{ e.title or e.type.replace('_',' ').title() }}</a></td>
+      <td>
+        {% if e.opp_name %}
+          <span class="badge {{ e.opp_maturity or '' }}">{{ e.opp_name[:30] }}</span>
+        {% else %}—{% endif %}
+      </td>
+      <td style="text-align:center;">{{ '⭐' if e.is_qualifying else '' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:28px;">No engagements logged yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

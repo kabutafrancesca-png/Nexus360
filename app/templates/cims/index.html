@@ -1,17 +1,62 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Customers</h1>
-<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <h1 style="margin:0;">Customers (CIMS)</h1>
+  <a href="{{ url_for('cims.account_new') }}" class="btn">+ New Account</a>
+</div>
+
+<!-- Filters -->
+<div class="card" style="padding:14px 18px;margin-bottom:16px;">
+  <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+    <input name="q" placeholder="Search company…" value="{{ q }}"
+           style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;min-width:180px;">
+    <select name="vertical" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;">
+      <option value="">All Verticals</option>
+      {% for v in verticals %}<option value="{{ v.name }}" {{ 'selected' if v.name==vertical }}>{{ v.name }}</option>{% endfor %}
+    </select>
+    <select name="tier" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;">
+      <option value="">All Tiers</option>
+      {% for t in ['standard','strategic','key'] %}
+        <option value="{{ t }}" {{ 'selected' if t==tier }}>{{ t.title() }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;">
+      <option value="">All Statuses</option>
+      {% for s in ['active','at_risk','renewal_due','expansion_ready','churned'] %}
+        <option value="{{ s }}" {{ 'selected' if s==status }}>{{ s.replace('_',' ').title() }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Filter</button>
+    <a href="{{ url_for('cims.index') }}" class="btn btn-outline">Clear</a>
+  </form>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
   <table class="table">
-    <thead><tr><th>Company</th><th>Vertical</th><th>Tier</th><th>Region</th><th>Status</th><th>Health</th></tr></thead>
+    <thead>
+      <tr><th>Company</th><th>Vertical</th><th>Tier</th><th>Region</th><th>Status</th><th>Health</th><th>ARR (USD)</th></tr>
+    </thead>
     <tbody>
     {% for a in accounts %}
       <tr>
-        <td><a href="{{ url_for('cims.account_detail', account_id=a.id) }}">{{ a.company_name }}</a></td>
-        <td>{{ a.vertical }}</td><td>{{ a.tier }}</td><td>{{ a.region }}</td>
-        <td><span class="badge {{ a.status }}">{{ a.status }}</span></td><td>{{ a.health_score }}</td>
+        <td><a href="{{ url_for('cims.account_detail', account_id=a.id) }}" style="font-weight:600;">{{ a.company_name }}</a></td>
+        <td>{{ a.vertical or '—' }}</td>
+        <td><span class="badge">{{ a.tier }}</span></td>
+        <td>{{ a.region or '—' }}</td>
+        <td><span class="badge {{ a.status }}">{{ a.status.replace('_',' ') }}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="width:60px;background:#e5e8ef;border-radius:3px;height:6px;">
+              <div style="width:{{ a.health_score }}%;background:{{ 'var(--accent)' if a.health_score < 50 else 'var(--cyan)' if a.health_score < 70 else '#2ecc71' }};height:6px;border-radius:3px;"></div>
+            </div>
+            <span style="font-size:.82rem;">{{ a.health_score }}</span>
+          </div>
+        </td>
+        <td>${{ "{:,.0f}".format(a.contracted_revenue or 0) }}</td>
       </tr>
-    {% else %}<tr><td colspan="6">No accounts yet. Run db/seed.sql.</td></tr>{% endfor %}
+    {% else %}
+      <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px;">No accounts found.</td></tr>
+    {% endfor %}
     </tbody>
   </table>
 </div>

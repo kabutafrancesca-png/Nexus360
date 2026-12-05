@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="card" style="max-width:640px;">
+  <form method="post" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+    <label style="grid-column:1/-1;font-size:.85rem;color:var(--text-muted);">Opportunity Name *
+      <input type="text" name="name" required value="{{ opp.name if opp else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Account *
+      <select name="account_id" required style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        {% for a in accounts %}
+          <option value="{{ a.id }}" {{ 'selected' if opp and opp.account_id==a.id }}>{{ a.company_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Product
+      <select name="product_id" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        <option value="">— None —</option>
+        {% for p in products %}
+          <option value="{{ p.id }}" {{ 'selected' if opp and opp.product_id==p.id }}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Stage
+      <select name="stage" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        {% for s in ['qualification','discovery','proposal','negotiation','contract_review','closed_won','closed_lost'] %}
+          <option value="{{ s }}" {{ 'selected' if opp and opp.stage==s }}>{{ s.replace('_',' ').title() }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Amount (USD)
+      <input type="number" name="amount" step="0.01" value="{{ opp.amount if opp else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Win Probability (%)
+      <input type="number" name="win_probability" min="0" max="100" step="0.1"
+             value="{{ opp.win_probability if opp else '15' }}" style="width:100%;margin-top:4px;">
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Expected Close Date
+      <input type="date" name="expected_close" value="{{ opp.expected_close if opp else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Owner
+      <select name="owner_id" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        {% for u in users %}
+          <option value="{{ u.id }}" {{ 'selected' if opp and opp.owner_id==u.id }}>{{ u.full_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div style="grid-column:1/-1;display:flex;gap:10px;">
+      <button class="btn" type="submit">Save Opportunity</button>
+      <a href="{{ url_for('pipeline.index') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

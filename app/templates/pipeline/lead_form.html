@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="card" style="max-width:580px;">
+  <form method="post" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+    <label style="grid-column:1/-1;font-size:.85rem;color:var(--text-muted);">Company Name *
+      <input type="text" name="company_name" required value="{{ lead.company_name if lead else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Contact Name
+      <input type="text" name="contact_name" value="{{ lead.contact_name if lead else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Contact Email
+      <input type="email" name="contact_email" value="{{ lead.contact_email if lead else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Contact Phone
+      <input type="text" name="contact_phone" value="{{ lead.contact_phone if lead else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Source
+      <select name="source" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        {% for s in ['website','referral','event','cold_outreach','other'] %}
+          <option value="{{ s }}" {{ 'selected' if lead and lead.source==s }}>{{ s.replace('_',' ').title() }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="font-size:.85rem;color:var(--text-muted);">Vertical
+      <select name="vertical_id" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        <option value="">— None —</option>
+        {% for v in verticals %}
+          <option value="{{ v.id }}" {{ 'selected' if lead and lead.vertical_id==v.id }}>{{ v.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="grid-column:1/-1;font-size:.85rem;color:var(--text-muted);">Notes
+      <textarea name="notes" rows="3" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">{{ lead.notes if lead else '' }}</textarea>
+    </label>
+    <div style="grid-column:1/-1;display:flex;gap:10px;">
+      <button class="btn" type="submit">Save Lead</button>
+      <a href="{{ url_for('pipeline.leads') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

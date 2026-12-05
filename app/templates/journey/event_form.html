@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block head %}
+<script>
+async function loadAccountData(accountId) {
+  if (!accountId) return;
+  const [opps, contacts] = await Promise.all([
+    fetch(`/journey/api/account/${accountId}/opportunities`).then(r=>r.json()),
+    fetch(`/journey/api/account/${accountId}/contacts`).then(r=>r.json())
+  ]);
+  // Populate opportunities
+  const oppSel = document.getElementById('opportunity_id');
+  oppSel.innerHTML = '<option value="">— None —</option>';
+  (opps.data||[]).forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o.id; opt.textContent = `${o.name} (${o.maturity})`;
+    oppSel.appendChild(opt);
+  });
+  // Populate attendees
+  const attDiv = document.getElementById('attendees-list');
+  attDiv.innerHTML = '';
+  (contacts.data||[]).forEach(c => {
+    attDiv.innerHTML += `<label style="display:flex;gap:8px;align-items:center;padding:4px 0;">
+      <input type="checkbox" name="attendee_ids" value="${c.id}">
+      <span>${c.full_name}${c.job_title ? ' — '+c.job_title : ''}</span></label>`;
+  });
+}
+</script>
+{% endblock %}
+{% block content %}
+<h1>Log Engagement</h1>
+<div class="card" style="max-width:640px;">
+  <form method="post" style="display:flex;flex-direction:column;gap:14px;">
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Account *
+      <select name="account_id" required id="account_id"
+              onchange="loadAccountData(this.value)"
+              style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        <option value="">— Select account —</option>
+        {% for a in accounts %}
+          <option value="{{ a.id }}" {{ 'selected' if a.id==selected_account }}>{{ a.company_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Related Opportunity
+      <select name="opportunity_id" id="opportunity_id"
+              style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        <option value="">— None —</option>
+        {% for o in opps %}
+          <option value="{{ o.id }}">{{ o.name }} ({{ o.maturity }})</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <label style="font-size:.85rem;color:var(--text-muted);">Engagement Type *
+        <select name="type" required style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+          {% for t in ['dc_tour','solution_demo','event','meeting','call','email','executive_briefing'] %}
+            <option value="{{ t }}">{{ t.replace('_',' ').title() }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label style="font-size:.85rem;color:var(--text-muted);">Date *
+        <input type="datetime-local" name="event_date" required style="width:100%;margin-top:4px;">
+      </label>
+    </div>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Title / Subject
+      <input type="text" name="title" placeholder="e.g. Data Centre Tour — Acme Mining"
+             style="width:100%;margin-top:4px;">
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Tour / Event Type (if applicable)
+      <input type="text" name="tour_type" placeholder="e.g. Data Centre Tour, DR Demo"
+             style="width:100%;margin-top:4px;">
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Outcome Notes
+      <textarea name="outcome_notes" rows="3"
+                style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;"></textarea>
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Follow-up Actions
+      <textarea name="follow_up_actions" rows="2"
+                style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;"></textarea>
+    </label>
+
+    <!-- Qualifying toggle -->
+    <div style="background:var(--bg);border-radius:8px;padding:14px;">
+      <label style="display:flex;gap:10px;align-items:center;cursor:pointer;">
+        <input type="checkbox" name="is_qualifying" id="is_qualifying"
+               onchange="document.getElementById('impact-row').style.display=this.checked?'block':'none'"
+               style="width:18px;height:18px;">
+        <span style="font-weight:600;">⭐ This is a qualifying engagement</span>
+      </label>
+      <p style="font-size:.82rem;color:var(--text-muted);margin:6px 0 0 28px;">
+        Triggers automatic maturity bump on the linked opportunity + creates follow-up task + notifies manager.
+      </p>
+      <div id="impact-row" style="display:none;margin-top:12px;">
+        <label style="font-size:.85rem;color:var(--text-muted);">Maturity impact (points to add, e.g. 10–20)
+          <input type="number" name="maturity_impact" value="15" min="0" max="50"
+                 style="width:120px;margin-top:4px;">
+        </label>
+      </div>
+    </div>
+
+    <!-- Attendees -->
+    <div>
+      <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:6px;">Attendees (select account first)</div>
+      <div id="attendees-list" style="max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:8px;">
+        {% for c in contacts %}
+        <label style="display:flex;gap:8px;align-items:center;padding:4px 0;">
+          <input type="checkbox" name="attendee_ids" value="{{ c.id }}">
+          <span>{{ c.full_name }}{% if c.job_title %} — {{ c.job_title }}{% endif %}</span>
+        </label>
+        {% else %}
+        <span style="color:var(--text-muted);font-size:.85rem;">Select an account to see contacts.</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;">
+      <button class="btn" type="submit">Log Engagement</button>
+      <a href="{{ url_for('journey.index') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% if selected_account %}
+<script>loadAccountData('{{ selected_account }}');</script>
+{% endif %}
+{% endblock %}

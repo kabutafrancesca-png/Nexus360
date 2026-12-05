@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="card" style="max-width:680px;">
+  <form method="post" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+
+    <label style="grid-column:1/-1;font-size:.85rem;color:var(--text-muted);">Contract Title *
+      <input type="text" name="title" required value="{{ contract.title if contract else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Account *
+      <select name="account_id" required style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        <option value="">— Select —</option>
+        {% for a in accounts %}
+          <option value="{{ a.id }}" {{ 'selected' if contract and contract.account_id==a.id }}>{{ a.company_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Related Opportunity
+      <select name="opportunity_id" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        <option value="">— None —</option>
+        {% for o in opps %}
+          <option value="{{ o.id }}" {{ 'selected' if contract and contract.opportunity_id==o.id }}>
+            {{ o.company_name }} — {{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Contract Type
+      <select name="type" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        {% for t in ['msa','sla','addendum','nda'] %}
+          <option value="{{ t }}" {{ 'selected' if contract and contract.type==t }}>{{ t.upper() }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Template
+      <select name="template_id" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+        <option value="">— None —</option>
+        {% for t in templates %}
+          <option value="{{ t.id }}" {{ 'selected' if contract and contract.template_id==t.id }}>{{ t.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Effective Date
+      <input type="date" name="effective_date" value="{{ contract.effective_date if contract else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Expiry Date
+      <input type="date" name="expiry_date" value="{{ contract.expiry_date if contract else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Annual Contract Value (USD)
+      <input type="number" name="annual_value" step="0.01" value="{{ contract.annual_value if contract else '' }}" style="width:100%;margin-top:4px;">
+    </label>
+
+    <label style="font-size:.85rem;color:var(--text-muted);">Currency
+      <input type="text" name="currency" value="{{ contract.currency if contract else 'USD' }}" style="width:100%;margin-top:4px;">
+    </label>
+
+    <label style="grid-column:1/-1;display:flex;gap:10px;align-items:center;cursor:pointer;">
+      <input type="checkbox" name="auto_renew" {{ 'checked' if contract and contract.auto_renew }} style="width:16px;height:16px;">
+      <span style="font-size:.9rem;">Auto-renew on expiry</span>
+    </label>
+
+    <div style="grid-column:1/-1;display:flex;gap:10px;">
+      <button class="btn" type="submit">{{ 'Update' if contract else 'Create Contract' }}</button>
+      <a href="{{ url_for('contracts.index') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

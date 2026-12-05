@@ -1,5 +1,152 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Integrations & API</h1>
-<div class="card"><p>Module skeleton. Owner: Member 8. Build your pages here.</p></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <h1 style="margin:0;">Integrations & API</h1>
+  <a href="{{ url_for('integrations.api_keys') }}" class="btn btn-outline">🔑 API Keys</a>
+</div>
+
+{% with messages = get_flashed_messages() %}
+  {% if messages %}{% for m in messages %}
+    <div class="card" style="background:#d4f4dd;padding:10px 16px;margin-bottom:12px;word-break:break-all;">✓ {{ m }}</div>
+  {% endfor %}{% endif %}
+{% endwith %}
+
+<div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:20px;">
+
+  <!-- Log a communication -->
+  <div class="card">
+    <h3 style="margin:0 0 14px;">Log Communication</h3>
+    <form method="post" action="{{ url_for('integrations.log_comm') }}"
+          style="display:flex;flex-direction:column;gap:11px;">
+      <label style="font-size:.85rem;color:var(--text-muted);">Channel
+        <select name="channel" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+          {% for c in ['email','sms','call'] %}<option value="{{ c }}">{{ c.upper() }}</option>{% endfor %}
+        </select>
+      </label>
+      <label style="font-size:.85rem;color:var(--text-muted);">Direction
+        <select name="direction" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
+          <option value="outbound">Outbound</option>
+          <option value="inbound">Inbound</option>
+        </select>
+      </label>
+      <label style="font-size:.85rem;color:var(--text-muted);">Subject
+        <input type="text" name="subject" style="width:100%;margin-top:4px;">
+      </label>
+      <label style="font-size:.85rem;color:var(--text-muted);">Notes / Body
+        <textarea name="body" rows="3"
+                  style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;"></textarea>
+      </label>
+      <button class="btn" type="submit">Log</button>
+    </form>
+  </div>
+
+  <!-- Integration configs -->
+  <div class="card">
+    <h3 style="margin:0 0 14px;">Integration Configurations</h3>
+    {% for cfg in configs %}
+    <div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <strong>{{ cfg.name }}</strong>
+        <div style="font-size:.8rem;color:var(--text-muted);">{{ cfg.base_url or '— no URL —' }}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span class="badge {{ 'active' if cfg.is_enabled else 'at_risk' }}">{{ 'enabled' if cfg.is_enabled else 'disabled' }}</span>
+        <form method="post" action="{{ url_for('integrations.config_toggle', config_id=cfg.id) }}">
+          <button class="btn btn-outline" style="padding:3px 8px;font-size:.75rem;">Toggle</button>
+        </form>
+        {% if cfg.is_enabled %}
+        <form method="post" action="{{ url_for('integrations.run_sync', name=cfg.name) }}">
+          <button class="btn" style="padding:3px 8px;font-size:.75rem;">▶ Sync</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);font-size:.85rem;">No integrations configured yet.</p>
+    {% endfor %}
+
+    <!-- Add / edit integration -->
+    <details style="margin-top:14px;">
+      <summary style="cursor:pointer;font-size:.85rem;color:var(--brand);font-weight:600;">+ Add / Edit Integration</summary>
+      <form method="post" action="{{ url_for('integrations.config_save') }}"
+            style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+        <label style="font-size:.85rem;color:var(--text-muted);">Name (erp, espf, smtp, sms_gateway…)
+          <input type="text" name="name" required style="width:100%;margin-top:4px;">
+        </label>
+        <label style="font-size:.85rem;color:var(--text-muted);">Base URL
+          <input type="url" name="base_url" style="width:100%;margin-top:4px;">
+        </label>
+        <label style="font-size:.85rem;color:var(--text-muted);">Field Mapping (JSON)
+          <textarea name="field_mapping" rows="3" placeholder="{}"
+                    style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:.82rem;"></textarea>
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer;">
+          <input type="checkbox" name="is_enabled" style="width:16px;height:16px;">
+          <span style="font-size:.88rem;">Enabled</span>
+        </label>
+        <button class="btn" type="submit">Save Integration</button>
+      </form>
+    </details>
+  </div>
+
+</div>
+
+<!-- Communications log -->
+<div class="card" style="margin-bottom:20px;">
+  <h3 style="margin:0 0 14px;">Recent Communications</h3>
+  <table class="table">
+    <thead><tr><th>Date</th><th>Channel</th><th>Direction</th><th>Account</th><th>Subject</th><th>By</th></tr></thead>
+    <tbody>
+    {% for c in comms %}
+    <tr>
+      <td style="font-size:.82rem;">{{ c.created_at[:16] if c.created_at else '—' }}</td>
+      <td><span class="badge">{{ c.channel.upper() }}</span></td>
+      <td style="font-size:.85rem;">{{ c.direction }}</td>
+      <td>{{ c.company_name or '—' }}</td>
+      <td>{{ c.subject or '—' }}</td>
+      <td style="font-size:.82rem;">{{ c.user_name or '—' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No communications logged.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Sync log -->
+<div class="card">
+  <h3 style="margin:0 0 14px;">Sync Log</h3>
+  <table class="table">
+    <thead><tr><th>Date</th><th>Integration</th><th>Direction</th><th>Status</th><th>Message</th></tr></thead>
+    <tbody>
+    {% for s in sync_log %}
+    <tr>
+      <td style="font-size:.82rem;">{{ s.created_at[:16] if s.created_at else '—' }}</td>
+      <td><strong>{{ s.integration }}</strong></td>
+      <td>{{ s.direction }}</td>
+      <td><span class="badge {{ 'active' if s.status=='success' else 'at_risk' }}">{{ s.status }}</span></td>
+      <td style="font-size:.82rem;">{{ s.message or '—' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">No sync activity yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- API docs -->
+<div class="card" style="margin-top:20px;">
+  <h3 style="margin:0 0 12px;">API Reference (v1)</h3>
+  <p style="font-size:.88rem;color:var(--text-muted);margin:0 0 12px;">
+    All endpoints require <code>Authorization: Bearer &lt;api_key&gt;</code>
+  </p>
+  <table class="table">
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge">GET</span></td><td><code>/integrations/api/v1/accounts</code></td><td>All active accounts</td></tr>
+      <tr><td><span class="badge">GET</span></td><td><code>/integrations/api/v1/opportunities</code></td><td>All open opportunities</td></tr>
+      <tr><td><span class="badge">GET</span></td><td><code>/integrations/api/v1/contracts</code></td><td>All contracts</td></tr>
+    </tbody>
+  </table>
+</div>
 {% endblock %}

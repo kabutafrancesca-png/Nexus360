@@ -27,6 +27,12 @@ def create_app():
         mod = importlib.import_module(path)
         app.register_blueprint(mod.bp, url_prefix=prefix)
 
+    # Jinja2 extras
+    import json as _json
+    app.jinja_env.globals["enumerate"] = enumerate
+    app.jinja_env.globals["zip"]       = zip
+    app.jinja_env.filters["fromjson"]  = _json.loads
+
     @app.route("/")
     def home():
         from flask import redirect, url_for

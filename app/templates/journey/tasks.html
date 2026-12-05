@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <h1 style="margin:0;">Open Tasks</h1>
+  <a href="{{ url_for('journey.index') }}" class="btn btn-outline">← Engagements</a>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="table">
+    <thead>
+      <tr><th>Task</th><th>Account</th><th>Assigned To</th><th>Due</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for t in tasks %}
+    <tr>
+      <td><strong>{{ t.title }}</strong>
+        {% if t.description %}<div style="font-size:.8rem;color:var(--text-muted);">{{ t.description[:80] }}</div>{% endif %}
+      </td>
+      <td>{{ t.company_name or '—' }}</td>
+      <td>{{ t.assignee_name or '—' }}</td>
+      <td>
+        <span style="font-size:.85rem;{{ 'color:var(--accent);font-weight:600;' if t.due_at and t.due_at < 'now' else '' }}">
+          {{ t.due_at[:16] if t.due_at else '—' }}
+        </span>
+      </td>
+      <td><span class="badge {{ 'at_risk' if t.status=='overdue' else 'active' if t.status=='done' else '' }}">{{ t.status }}</span></td>
+      <td>
+        <form method="post" action="{{ url_for('journey.task_complete', task_id=t.id) }}">
+          <button class="btn" style="padding:4px 10px;font-size:.8rem;">✓ Done</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:28px;">No open tasks. 🎉</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

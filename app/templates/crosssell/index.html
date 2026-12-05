@@ -1,5 +1,69 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Cross-Sell & Upsell Engine</h1>
-<div class="card"><p>Module skeleton. Owner: Member 5. Build your pages here.</p></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <h1 style="margin:0;">Cross-Sell Engine</h1>
+  <form method="post" action="{{ url_for('crosssell.run_all') }}">
+    <button class="btn" onclick="return confirm('Run the rule engine on all accounts?')">
+      ⚡ Run Engine on All Accounts
+    </button>
+  </form>
+</div>
+
+{% with messages = get_flashed_messages() %}
+  {% if messages %}{% for m in messages %}<div class="card" style="background:#d4f4dd;padding:10px 16px;margin-bottom:12px;">✓ {{ m }}</div>{% endfor %}{% endif %}
+{% endwith %}
+
+{% if recs %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="table">
+    <thead>
+      <tr><th>Account</th><th>Recommended Product</th><th>Probability</th><th>Revenue Impact</th><th>Priority</th><th>Why</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+    {% for r in recs %}
+    <tr>
+      <td><a href="{{ url_for('crosssell.account_view', account_id=r.account_id) }}">{{ r.company_name }}</a></td>
+      <td><strong>{{ r.product_name }}</strong><br><span style="font-size:.78rem;color:var(--text-muted);">{{ r.category }}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div style="width:50px;background:#e5e8ef;border-radius:3px;height:7px;">
+            <div style="width:{{ r.probability }}%;background:var(--cyan);height:7px;border-radius:3px;"></div>
+          </div>
+          <span style="font-size:.85rem;">{{ r.probability }}%</span>
+        </div>
+      </td>
+      <td>${{ "{:,.0f}".format(r.revenue_impact or 0) }}</td>
+      <td><strong style="color:var(--brand);">${{ "{:,.0f}".format(r.priority_score or 0) }}</strong></td>
+      <td>
+        <div style="font-size:.78rem;color:var(--text-muted);">
+          {% set signals = r.signals if r.signals is string else r.signals | tojson %}
+          {% for s in (r.signals | fromjson if r.signals is string else r.signals) %}
+            <div>• {{ s }}</div>
+          {% endfor %}
+        </div>
+      </td>
+      <td>
+        <div style="display:flex;gap:5px;flex-direction:column;">
+          <form method="post" action="{{ url_for('crosssell.rec_convert', rec_id=r.id) }}">
+            <button class="btn" style="width:100%;padding:4px 8px;font-size:.78rem;">→ Opportunity</button>
+          </form>
+          <form method="post" action="{{ url_for('crosssell.rec_accept', rec_id=r.id) }}">
+            <button class="btn btn-outline" style="width:100%;padding:4px 8px;font-size:.78rem;">✓ Accept</button>
+          </form>
+          <form method="post" action="{{ url_for('crosssell.rec_dismiss', rec_id=r.id) }}">
+            <button class="btn btn-danger" style="width:100%;padding:4px 8px;font-size:.78rem;">✕ Dismiss</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:40px;">
+  <p style="color:var(--text-muted);font-size:1rem;">No active recommendations.</p>
+  <p style="color:var(--text-muted);font-size:.88rem;">Click "Run Engine on All Accounts" to generate recommendations based on usage data.</p>
+</div>
+{% endif %}
 {% endblock %}

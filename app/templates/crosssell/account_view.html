@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
+  <div>
+    <h1 style="margin:0;">{{ account.company_name }}</h1>
+    <span style="color:var(--text-muted);">{{ account.vertical_name or '' }} &bull; Cross-Sell View</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <form method="post" action="{{ url_for('crosssell.run_engine', account_id=account.id) }}">
+      <button class="btn btn-outline">⚡ Run Engine</button>
+    </form>
+    <a href="{{ url_for('cims.account_detail', account_id=account.id) }}" class="btn btn-outline">SCV</a>
+    <a href="{{ url_for('crosssell.index') }}" class="btn btn-outline">← All Recs</a>
+  </div>
+</div>
+
+{% with messages = get_flashed_messages() %}
+  {% if messages %}{% for m in messages %}<div class="card" style="background:#d4f4dd;padding:10px 16px;margin-bottom:12px;">✓ {{ m }}</div>{% endfor %}{% endif %}
+{% endwith %}
+
+<div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
+  <!-- Current services -->
+  <div class="card">
+    <h3 style="margin:0 0 12px;">Current Services</h3>
+    {% for s in services %}
+    <div style="padding:6px 0;border-bottom:1px solid var(--border);">
+      <strong>{{ s.product_name }}</strong>
+      <span style="font-size:.8rem;color:var(--text-muted);margin-left:6px;">{{ s.category }}</span>
+      <div style="font-size:.82rem;">${{ "{:,.0f}".format(s.monthly_value or 0) }}/mo</div>
+    </div>
+    {% else %}<p style="color:var(--text-muted);">No active services.</p>{% endfor %}
+  </div>
+
+  <!-- Usage chart -->
+  <div class="card">
+    <h3 style="margin:0 0 12px;">Usage Metrics</h3>
+    {% if usage %}
+    <canvas id="usageChart" height="180"></canvas>
+    {% else %}
+    <p style="color:var(--text-muted);">No usage data recorded.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Recommendations -->
+<div class="card">
+  <h3 style="margin:0 0 14px;">Recommendations</h3>
+  {% set suggested = recs | selectattr('status','equalto','suggested') | list %}
+  {% set others    = recs | rejectattr('status','equalto','suggested') | list %}
+
+  {% if suggested %}
+  <div style="margin-bottom:16px;">
+    {% for r in suggested %}
+    <div style="background:var(--bg);border-radius:8px;padding:14px;margin-bottom:10px;
+                border-left:4px solid var(--cyan);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <strong style="font-size:1rem;">{{ r.product_name }}</strong>
+          <span style="font-size:.8rem;color:var(--text-muted);margin-left:8px;">{{ r.category }}</span>
+          <div style="margin-top:6px;font-size:.82rem;color:var(--text-muted);">
+            {% for s in (r.signals | fromjson if r.signals is string else r.signals) %}
+              <span style="background:#e5e8ef;border-radius:4px;padding:2px 7px;margin-right:4px;display:inline-block;margin-bottom:3px;">{{ s }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div style="text-align:right;min-width:120px;">
+          <div style="font-size:1.3rem;font-weight:700;color:var(--brand);">{{ r.probability }}%</div>
+          <div style="font-size:.78rem;color:var(--text-muted);">probability</div>
+          <div style="font-size:.88rem;font-weight:600;color:var(--cyan);">${{ "{:,.0f}".format(r.revenue_impact or 0) }}</div>
+          <div style="font-size:.75rem;color:var(--text-muted);">potential revenue</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <form method="post" action="{{ url_for('crosssell.rec_convert', rec_id=r.id) }}" style="flex:1;">
+          <button class="btn" style="width:100%;">→ Create Opportunity</button>
+        </form>
+        <form method="post" action="{{ url_for('crosssell.rec_accept', rec_id=r.id) }}" style="flex:1;">
+          <button class="btn btn-outline" style="width:100%;">✓ Accept</button>
+        </form>
+        <form method="post" action="{{ url_for('crosssell.rec_dismiss', rec_id=r.id) }}" style="flex:1;">
+          <button class="btn btn-danger" style="width:100%;">✕ Dismiss</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p style="color:var(--text-muted);">No active recommendations. Click "Run Engine" to generate.</p>
+  {% endif %}
+
+  {% if others %}
+  <details style="margin-top:8px;">
+    <summary style="cursor:pointer;font-size:.85rem;color:var(--text-muted);">
+      Past recommendations ({{ others|length }})
+    </summary>
+    <table class="table" style="margin-top:8px;">
+      <thead><tr><th>Product</th><th>Status</th><th>Actioned</th></tr></thead>
+      <tbody>
+      {% for r in others %}
+      <tr>
+        <td>{{ r.product_name }}</td>
+        <td><span class="badge {{ 'active' if r.status=='converted' else 'at_risk' if r.status=='dismissed' else '' }}">{{ r.status }}</span></td>
+        <td style="font-size:.82rem;">{{ r.actioned_at[:10] if r.actioned_at else '—' }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const usageData = {{ usage | tojson }};
+if (usageData.length) {
+  // Show latest metric per product+metric combo
+  const seen = {};
+  const labels = [], values = [];
+  usageData.forEach(u => {
+    const key = u.product_name + '::' + u.metric_name;
+    if (!seen[key]) {
+      seen[key] = true;
+      labels.push(u.product_name + '\n' + u.metric_name.replace(/_/g,' '));
+      values.push(u.value);
+    }
+  });
+  new Chart(document.getElementById('usageChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets:[{ label:'Value', data:values,
+                  backgroundColor:'#1a2b5e', borderRadius:4 }]
+    },
+    options:{ plugins:{ legend:{display:false} },
+              scales:{ y:{ beginAtZero:true } } }
+  });
+}
+</script>
+{% endblock %}

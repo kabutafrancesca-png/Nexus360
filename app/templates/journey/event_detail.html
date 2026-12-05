@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ event.title or event.type.replace('_',' ').title() }}</h1>
+<div style="color:var(--text-muted);margin-bottom:20px;">
+  <a href="{{ url_for('cims.account_detail', account_id=event.account_id) }}">{{ event.company_name }}</a>
+  &bull; {{ event.event_date[:10] if event.event_date else '' }}
+  {% if event.is_qualifying %}&bull; <strong style="color:var(--cyan);">⭐ Qualifying</strong>{% endif %}
+</div>
+
+<div class="grid" style="grid-template-columns:1fr 1fr;">
+  <div class="card">
+    <h3 style="margin:0 0 12px;">Details</h3>
+    <table style="width:100%;font-size:.9rem;">
+      <tr><td style="color:var(--text-muted);padding:4px 0;width:40%;">Type</td><td>{{ event.type.replace('_',' ').title() }}</td></tr>
+      <tr><td style="color:var(--text-muted);padding:4px 0;">Tour / Event</td><td>{{ event.tour_type or '—' }}</td></tr>
+      <tr><td style="color:var(--text-muted);padding:4px 0;">Opportunity</td>
+          <td>{% if event.opp_name %}<span class="badge {{ event.opp_maturity }}">{{ event.opp_name }}</span>{% else %}—{% endif %}</td></tr>
+      <tr><td style="color:var(--text-muted);padding:4px 0;">Maturity impact</td><td>+{{ event.maturity_impact }} pts</td></tr>
+    </table>
+    {% if event.outcome_notes %}
+    <div style="margin-top:12px;">
+      <strong style="font-size:.85rem;">Outcome Notes</strong>
+      <p style="font-size:.88rem;color:var(--text-muted);margin:4px 0 0;">{{ event.outcome_notes }}</p>
+    </div>
+    {% endif %}
+    {% if event.follow_up_actions %}
+    <div style="margin-top:12px;">
+      <strong style="font-size:.85rem;">Follow-up Actions</strong>
+      <p style="font-size:.88rem;color:var(--text-muted);margin:4px 0 0;">{{ event.follow_up_actions }}</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 12px;">Attendees</h3>
+    {% for a in attendees %}
+    <div style="padding:6px 0;border-bottom:1px solid var(--border);">
+      <strong>{{ a.full_name }}</strong>
+      <span style="font-size:.8rem;color:var(--text-muted);margin-left:6px;">{{ a.job_title or '' }}</span>
+      <span class="badge" style="margin-left:6px;font-size:.72rem;">{{ a.decision_role.replace('_',' ') }}</span>
+    </div>
+    {% else %}<p style="color:var(--text-muted);">No attendees recorded.</p>{% endfor %}
+  </div>
+</div>
+
+{% if tasks %}
+<div class="card" style="margin-top:16px;">
+  <h3 style="margin:0 0 12px;">Generated Tasks</h3>
+  {% for t in tasks %}
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+    <div>
+      <strong>{{ t.title }}</strong>
+      <div style="font-size:.82rem;color:var(--text-muted);">Due: {{ t.due_at[:16] if t.due_at else '—' }}</div>
+    </div>
+    <form method="post" action="{{ url_for('journey.task_complete', task_id=t.id) }}">
+      <button class="btn" style="padding:4px 10px;font-size:.8rem;">Mark Done</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

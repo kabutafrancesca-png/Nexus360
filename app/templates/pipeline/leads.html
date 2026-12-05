@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <h1 style="margin:0;">Leads</h1>
+  <a href="{{ url_for('pipeline.lead_new') }}" class="btn">+ New Lead</a>
+</div>
+
+<div class="card" style="padding:12px 16px;margin-bottom:14px;">
+  <form method="get" style="display:flex;gap:10px;align-items:center;">
+    <select name="status" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;">
+      <option value="">All Statuses</option>
+      {% for s in ['new','contacted','qualified','disqualified','converted'] %}
+        <option value="{{ s }}" {{ 'selected' if s==status }}>{{ s.title() }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Filter</button>
+    <a href="{{ url_for('pipeline.leads') }}" class="btn btn-outline">Clear</a>
+  </form>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="table">
+    <thead><tr><th>Company</th><th>Contact</th><th>Vertical</th><th>Source</th><th>Status</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+    {% for l in leads %}
+    <tr>
+      <td><strong>{{ l.company_name }}</strong></td>
+      <td>{{ l.contact_name or '—' }}<br><span style="font-size:.78rem;color:var(--text-muted);">{{ l.contact_email or '' }}</span></td>
+      <td>{{ l.vertical_name or '—' }}</td>
+      <td>{{ l.source or '—' }}</td>
+      <td><span class="badge {{ 'active' if l.status=='qualified' else 'at_risk' if l.status=='disqualified' else '' }}">{{ l.status }}</span></td>
+      <td style="font-size:.82rem;">{{ l.created_at[:10] if l.created_at else '' }}</td>
+      <td>
+        {% if l.status not in ['converted','disqualified'] %}
+        <form method="post" action="{{ url_for('pipeline.lead_convert', lead_id=l.id) }}" style="display:inline;">
+          <button class="btn" style="padding:4px 10px;font-size:.78rem;"
+                  onclick="return confirm('Convert {{ l.company_name }} to an account?')">Convert</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:28px;">No leads found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
