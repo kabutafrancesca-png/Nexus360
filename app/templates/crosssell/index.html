@@ -1,5 +1,724 @@
 {% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+.crosssell-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.metric-card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.metric-card h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.9rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.metric-value {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #333;
+}
+
+.metric-subtitle {
+  font-size: 0.85rem;
+  color: #888;
+  margin-top: 0.25rem;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 2rem 0 1rem 0;
+}
+
+.recommendation-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.recommendation-card {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1.5rem;
+  align-items: start;
+  transition: transform 0.2s;
+}
+
+.recommendation-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.rec-main {
+  flex: 1;
+}
+
+.rec-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  margin-bottom: 0.75rem;
+}
+
+.rec-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.rec-account {
+  font-size: 0.9rem;
+  color: #666;
+  margin-top: 0.25rem;
+}
+
+.priority-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.priority-high {
+  background: #d4edda;
+  color: #155724;
+}
+
+.priority-medium {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.priority-low {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.rec-metrics {
+  display: flex;
+  gap: 2rem;
+  margin: 0.75rem 0;
+}
+
+.rec-metric {
+  display: flex;
+  flex-direction: column;
+}
+
+.rec-metric-label {
+  font-size: 0.75rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.rec-metric-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+  margin-top: 0.25rem;
+}
+
+.rec-signals {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #eee;
+}
+
+.signal-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #666;
+  margin-bottom: 0.5rem;
+}
+
+.signal-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.signal-icon {
+  color: #0066cc;
+}
+
+.rec-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: center;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: #0066cc;
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #0052a3;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+
+.btn-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #5a6268;
+}
+
+.btn-danger {
+  background: #dc3545;
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #c82333;
+}
+
+.btn-outline {
+  background: white;
+  color: #666;
+  border: 1px solid #ddd;
+}
+
+.btn-outline:hover {
+  background: #f8f9fa;
+}
+
+.loading {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem;
+  color: #666;
+}
+
+.empty-state svg {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 1rem;
+  color: #ccc;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  align-items: center;
+}
+
+.filter-bar select {
+  padding: 0.5rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: white;
+}
+
+.status-badge {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status-suggested {
+  background: #cfe2ff;
+  color: #084298;
+}
+
+.status-accepted {
+  background: #d1e7dd;
+  color: #0a3622;
+}
+
+.status-dismissed {
+  background: #f8d7da;
+  color: #58151c;
+}
+
+.status-converted {
+  background: #d4edda;
+  color: #0f5132;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal.active {
+  display: flex;
+}
+
+.modal-content {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  max-width: 500px;
+  width: 90%;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #eee;
+}
+
+.modal-header h3 {
+  margin: 0;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #666;
+}
+
+.close-btn:hover {
+  color: #000;
+}
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <h1>Cross-Sell & Upsell Engine</h1>
-<div class="card"><p>Module skeleton. Owner: Member 5. Build your pages here.</p></div>
+<p class="subtitle">AI-powered recommendations with transparent signals and scoring</p>
+
+<!-- KPI Overview -->
+<div class="crosssell-grid">
+  <div class="metric-card">
+    <h3>Active Recommendations</h3>
+    <div class="metric-value" id="active-recs">-</div>
+    <div class="metric-subtitle">Suggested opportunities</div>
+  </div>
+  <div class="metric-card">
+    <h3>Total Potential</h3>
+    <div class="metric-value" id="total-potential">-</div>
+    <div class="metric-subtitle">Annual revenue impact</div>
+  </div>
+  <div class="metric-card">
+    <h3>Accepted</h3>
+    <div class="metric-value" id="accepted-count">-</div>
+    <div class="metric-subtitle">In progress</div>
+  </div>
+  <div class="metric-card">
+    <h3>Converted</h3>
+    <div class="metric-value" id="converted-count">-</div>
+    <div class="metric-subtitle">To opportunities</div>
+  </div>
+</div>
+
+<!-- Filter and Actions -->
+<div class="section-header">
+  <h2>Recommendations</h2>
+  <button class="btn btn-primary" onclick="generateAllRecommendations()">🔄 Generate All</button>
+</div>
+
+<div class="filter-bar">
+  <label>Status:</label>
+  <select id="status-filter" onchange="filterRecommendations()">
+    <option value="">All</option>
+    <option value="suggested" selected>Suggested</option>
+    <option value="accepted">Accepted</option>
+    <option value="dismissed">Dismissed</option>
+    <option value="converted">Converted</option>
+  </select>
+</div>
+
+<!-- Recommendations List -->
+<div id="recommendation-list" class="loading">
+  Loading recommendations...
+</div>
+
+<!-- Convert to Opportunity Modal -->
+<div id="convert-modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Convert to Opportunity</h3>
+      <button class="close-btn" onclick="closeConvertModal()">&times;</button>
+    </div>
+    <form id="convert-form" onsubmit="submitConversion(event)">
+      <input type="hidden" id="convert-rec-id" />
+      
+      <div class="form-group">
+        <label>Opportunity Name</label>
+        <input type="text" id="convert-opp-name" required />
+      </div>
+      
+      <div class="form-group">
+        <label>Stage</label>
+        <select id="convert-stage">
+          <option value="qualification">Qualification</option>
+          <option value="discovery">Discovery</option>
+          <option value="proposal">Proposal</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label>Amount (USD)</label>
+        <input type="number" id="convert-amount" step="0.01" required />
+      </div>
+      
+      <div class="form-group">
+        <label>Expected Close</label>
+        <input type="date" id="convert-expected-close" />
+      </div>
+      
+      <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
+        <button type="button" class="btn btn-outline" onclick="closeConvertModal()">Cancel</button>
+        <button type="submit" class="btn btn-success">Create Opportunity</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+let currentRecommendations = [];
+
+// Load initial data
+document.addEventListener('DOMContentLoaded', () => {
+  loadRecommendations('suggested');
+  loadStats();
+});
+
+async function loadRecommendations(status = '') {
+  try {
+    const url = status ? `/crosssell/api/recommendations?status=${status}&limit=100` : '/crosssell/api/recommendations?limit=100';
+    const response = await fetch(url);
+    const result = await response.json();
+    
+    if (result.ok) {
+      currentRecommendations = result.data;
+      renderRecommendations(result.data);
+    }
+  } catch (error) {
+    console.error('Error loading recommendations:', error);
+    document.getElementById('recommendation-list').innerHTML = '<p class="empty-state" style="color: #dc3545;">Error loading recommendations</p>';
+  }
+}
+
+async function loadStats() {
+  try {
+    const response = await fetch('/crosssell/api/recommendations?limit=1000');
+    const result = await response.json();
+    
+    if (result.ok) {
+      const recs = result.data;
+      
+      const suggested = recs.filter(r => r.status === 'suggested');
+      const accepted = recs.filter(r => r.status === 'accepted');
+      const converted = recs.filter(r => r.status === 'converted');
+      
+      document.getElementById('active-recs').textContent = suggested.length;
+      document.getElementById('accepted-count').textContent = accepted.length;
+      document.getElementById('converted-count').textContent = converted.length;
+      
+      const totalPotential = suggested.reduce((sum, r) => sum + (r.revenue_impact || 0), 0);
+      document.getElementById('total-potential').textContent = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 0
+      }).format(totalPotential);
+    }
+  } catch (error) {
+    console.error('Error loading stats:', error);
+  }
+}
+
+function renderRecommendations(recommendations) {
+  const container = document.getElementById('recommendation-list');
+  
+  if (!recommendations || recommendations.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <svg fill="currentColor" viewBox="0 0 20 20">
+          <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"></path>
+          <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"></path>
+        </svg>
+        <h3>No recommendations found</h3>
+        <p>Try generating recommendations for active accounts</p>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = '<div class="recommendation-list">' + recommendations.map(rec => {
+    const priorityScore = rec.priority_score || 0;
+    const priorityClass = priorityScore >= 50000 ? 'priority-high' : 
+                         priorityScore >= 20000 ? 'priority-medium' : 'priority-low';
+    
+    const signals = rec.signals || [];
+    
+    return `
+      <div class="recommendation-card">
+        <div class="rec-main">
+          <div class="rec-header">
+            <div>
+              <h3 class="rec-title">${rec.product_name}</h3>
+              <div class="rec-account">${rec.company_name}</div>
+            </div>
+            <span class="status-badge status-${rec.status}">${rec.status}</span>
+          </div>
+          
+          <div class="rec-metrics">
+            <div class="rec-metric">
+              <div class="rec-metric-label">Probability</div>
+              <div class="rec-metric-value">${rec.probability}%</div>
+            </div>
+            <div class="rec-metric">
+              <div class="rec-metric-label">Revenue Impact</div>
+              <div class="rec-metric-value">${new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', minimumFractionDigits: 0}).format(rec.revenue_impact)}</div>
+            </div>
+            <div class="rec-metric">
+              <div class="rec-metric-label">Priority Score</div>
+              <div class="rec-metric-value">
+                <span class="priority-badge ${priorityClass}">${priorityScore.toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+          
+          ${signals.length > 0 ? `
+            <div class="rec-signals">
+              <div class="signal-title">Why this recommendation:</div>
+              ${signals.map(s => `
+                <div class="signal-item">
+                  <span class="signal-icon">▸</span>
+                  <span>${s.signal}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+        
+        <div class="rec-actions">
+          ${rec.status === 'suggested' ? `
+            <button class="btn btn-success" onclick="acceptRecommendation('${rec.id}')">✓ Accept</button>
+            <button class="btn btn-outline" onclick="dismissRecommendation('${rec.id}')">✗ Dismiss</button>
+          ` : ''}
+          ${rec.status === 'accepted' ? `
+            <button class="btn btn-primary" onclick="openConvertModal('${rec.id}', '${rec.product_name}', '${rec.company_name}', ${rec.revenue_impact})">→ Convert to Opportunity</button>
+          ` : ''}
+          ${rec.status === 'converted' ? `
+            <span style="color: #28a745; font-weight: 600;">✓ Converted</span>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('') + '</div>';
+}
+
+function filterRecommendations() {
+  const status = document.getElementById('status-filter').value;
+  loadRecommendations(status);
+}
+
+async function acceptRecommendation(recId) {
+  if (!confirm('Accept this recommendation?')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/crosssell/api/recommendations/${recId}/accept`, {
+      method: 'POST'
+    });
+    const result = await response.json();
+    
+    if (result.ok) {
+      alert('Recommendation accepted! You can now convert it to an opportunity.');
+      filterRecommendations();
+      loadStats();
+    } else {
+      alert('Error: ' + result.error);
+    }
+  } catch (error) {
+    console.error('Error accepting recommendation:', error);
+    alert('Error accepting recommendation');
+  }
+}
+
+async function dismissRecommendation(recId) {
+  if (!confirm('Dismiss this recommendation? This action cannot be undone.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/crosssell/api/recommendations/${recId}/dismiss`, {
+      method: 'POST'
+    });
+    const result = await response.json();
+    
+    if (result.ok) {
+      filterRecommendations();
+      loadStats();
+    } else {
+      alert('Error: ' + result.error);
+    }
+  } catch (error) {
+    console.error('Error dismissing recommendation:', error);
+    alert('Error dismissing recommendation');
+  }
+}
+
+function openConvertModal(recId, productName, companyName, amount) {
+  document.getElementById('convert-rec-id').value = recId;
+  document.getElementById('convert-opp-name').value = `${companyName} - ${productName}`;
+  document.getElementById('convert-amount').value = amount;
+  
+  // Set expected close to 90 days from now
+  const ninetyDays = new Date();
+  ninetyDays.setDate(ninetyDays.getDate() + 90);
+  document.getElementById('convert-expected-close').value = ninetyDays.toISOString().split('T')[0];
+  
+  document.getElementById('convert-modal').classList.add('active');
+}
+
+function closeConvertModal() {
+  document.getElementById('convert-modal').classList.remove('active');
+}
+
+async function submitConversion(event) {
+  event.preventDefault();
+  
+  const recId = document.getElementById('convert-rec-id').value;
+  const data = {
+    name: document.getElementById('convert-opp-name').value,
+    stage: document.getElementById('convert-stage').value,
+    amount: parseFloat(document.getElementById('convert-amount').value),
+    expected_close: document.getElementById('convert-expected-close').value || null
+  };
+  
+  try {
+    const response = await fetch(`/crosssell/api/recommendations/${recId}/convert`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    
+    if (result.ok) {
+      alert('Successfully converted to opportunity!');
+      closeConvertModal();
+      filterRecommendations();
+      loadStats();
+    } else {
+      alert('Error: ' + result.error);
+    }
+  } catch (error) {
+    console.error('Error converting recommendation:', error);
+    alert('Error converting recommendation');
+  }
+}
+
+async function generateAllRecommendations() {
+  if (!confirm('Generate recommendations for all active accounts? This may take a moment.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch('/crosssell/api/recommendations/generate-all', {
+      method: 'POST'
+    });
+    const result = await response.json();
+    
+    if (result.ok) {
+      alert(`Generated ${result.data.total_recommendations} recommendations for ${result.data.accounts_with_recommendations} accounts`);
+      filterRecommendations();
+      loadStats();
+    } else {
+      alert('Error: ' + result.error);
+    }
+  } catch (error) {
+    console.error('Error generating recommendations:', error);
+    alert('Error generating recommendations');
+  }
+}
+
+// Close modal on background click
+document.getElementById('convert-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'convert-modal') {
+    closeConvertModal();
+  }
+});
+</script>
 {% endblock %}

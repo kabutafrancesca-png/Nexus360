@@ -1,5 +1,596 @@
 {% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+.vsi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.metric-card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.metric-card h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.9rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.metric-value {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #333;
+}
+
+.metric-subtitle {
+  font-size: 0.85rem;
+  color: #888;
+  margin-top: 0.25rem;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 2rem 0 1rem 0;
+}
+
+.account-list {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.account-item {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #eee;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 100px;
+  gap: 1rem;
+  align-items: center;
+}
+
+.account-item:last-child {
+  border-bottom: none;
+}
+
+.account-item:hover {
+  background: #f8f9fa;
+  cursor: pointer;
+}
+
+.account-name {
+  font-weight: 600;
+  color: #333;
+}
+
+.account-vertical {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.score-badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.score-high {
+  background: #d4edda;
+  color: #155724;
+}
+
+.score-medium {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.score-low {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.tier-badge {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.tier-strategic {
+  background: #6f42c1;
+  color: white;
+}
+
+.tier-key {
+  background: #fd7e14;
+  color: white;
+}
+
+.tier-standard {
+  background: #6c757d;
+  color: white;
+}
+
+.vertical-chart {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  margin-bottom: 2rem;
+}
+
+.vertical-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 120px;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.vertical-row:last-child {
+  border-bottom: none;
+}
+
+.vertical-name {
+  font-weight: 600;
+  color: #333;
+}
+
+.revenue-bar-container {
+  background: #e9ecef;
+  height: 24px;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.revenue-bar {
+  background: linear-gradient(90deg, #0066cc, #004a99);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.revenue-amount {
+  text-align: right;
+  font-weight: 600;
+  color: #333;
+}
+
+.btn-secondary {
+  background: #6c757d;
+  color: white;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.btn-secondary:hover {
+  background: #5a6268;
+}
+
+.loading {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+}
+
+.committee-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.contact-card {
+  background: white;
+  padding: 1rem;
+  border-radius: 8px;
+  border-left: 4px solid #0066cc;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.role-economic_buyer { border-left-color: #dc3545; }
+.role-champion { border-left-color: #28a745; }
+.role-technical_evaluator { border-left-color: #0066cc; }
+.role-influencer { border-left-color: #ffc107; }
+.role-blocker { border-left-color: #6c757d; }
+.role-user { border-left-color: #17a2b8; }
+
+.contact-name {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.contact-title {
+  font-size: 0.85rem;
+  color: #666;
+  margin-bottom: 0.5rem;
+}
+
+.contact-role {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  display: inline-block;
+  margin-top: 0.5rem;
+  background: #e9ecef;
+  color: #495057;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal.active {
+  display: flex;
+}
+
+.modal-content {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  max-width: 900px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #eee;
+}
+
+.modal-header h2 {
+  margin: 0;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #666;
+}
+
+.close-btn:hover {
+  color: #000;
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <h1>VSI & ABM Engine</h1>
-<div class="card"><p>Module skeleton. Owner: Member 4. Build your pages here.</p></div>
+<p class="subtitle">Strategic account intelligence, buying committee analysis, and revenue insights</p>
+
+<!-- KPI Overview -->
+<div class="vsi-grid">
+  <div class="metric-card">
+    <h3>Total Accounts</h3>
+    <div class="metric-value" id="total-accounts">-</div>
+    <div class="metric-subtitle">Active accounts</div>
+  </div>
+  <div class="metric-card">
+    <h3>Strategic Value</h3>
+    <div class="metric-value" id="avg-strategic-score">-</div>
+    <div class="metric-subtitle">Average score</div>
+  </div>
+  <div class="metric-card">
+    <h3>Top Verticals</h3>
+    <div class="metric-value" id="top-vertical-count">-</div>
+    <div class="metric-subtitle">Revenue leaders</div>
+  </div>
+</div>
+
+<!-- Revenue by Vertical -->
+<div class="section-header">
+  <h2>Revenue by Vertical</h2>
+</div>
+<div class="vertical-chart">
+  <div id="vertical-list" class="loading">Loading revenue data...</div>
+</div>
+
+<!-- Top Strategic Accounts -->
+<div class="section-header">
+  <h2>Top Strategic Accounts</h2>
+  <button class="btn-secondary" onclick="recalculateAllScores()">Recalculate All Scores</button>
+</div>
+<div class="account-list">
+  <div id="account-list" class="loading">Loading accounts...</div>
+</div>
+
+<!-- Account Detail Modal -->
+<div id="account-modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="modal-account-name">Account Details</h2>
+      <button class="close-btn" onclick="closeAccountModal()">&times;</button>
+    </div>
+    <div id="modal-body">
+      <div class="loading">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentData = {
+  verticals: [],
+  accounts: []
+};
+
+// Load initial data
+document.addEventListener('DOMContentLoaded', () => {
+  loadVerticalRevenue();
+  loadTopAccounts();
+});
+
+async function loadVerticalRevenue() {
+  try {
+    const response = await fetch('/vsi/api/vertical-revenue');
+    const result = await response.json();
+    
+    if (result.ok) {
+      currentData.verticals = result.data;
+      renderVerticals(result.data);
+    }
+  } catch (error) {
+    console.error('Error loading vertical revenue:', error);
+    document.getElementById('vertical-list').innerHTML = '<p style="color: #dc3545;">Error loading data</p>';
+  }
+}
+
+function renderVerticals(verticals) {
+  const container = document.getElementById('vertical-list');
+  
+  if (!verticals || verticals.length === 0) {
+    container.innerHTML = '<p style="color: #666;">No data available</p>';
+    return;
+  }
+  
+  const maxRevenue = Math.max(...verticals.map(v => v.total_revenue || 0));
+  document.getElementById('top-vertical-count').textContent = verticals.filter(v => v.total_revenue > 0).length;
+  
+  container.innerHTML = verticals.map(v => {
+    const revenue = v.total_revenue || 0;
+    const percent = maxRevenue > 0 ? (revenue / maxRevenue) * 100 : 0;
+    const formatted = new Intl.NumberFormat('en-US', { 
+      style: 'currency', 
+      currency: 'USD',
+      minimumFractionDigits: 0 
+    }).format(revenue);
+    
+    return `
+      <div class="vertical-row">
+        <div class="vertical-name">${v.vertical_name || 'Unknown'}</div>
+        <div class="revenue-bar-container">
+          <div class="revenue-bar" style="width: ${percent}%">
+            ${v.account_count || 0} accounts
+          </div>
+        </div>
+        <div class="revenue-amount">${formatted}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function loadTopAccounts(limit = 20) {
+  try {
+    const response = await fetch(`/vsi/api/top-accounts?limit=${limit}`);
+    const result = await response.json();
+    
+    if (result.ok) {
+      currentData.accounts = result.data;
+      renderAccounts(result.data);
+      updateKPIs(result.data);
+    }
+  } catch (error) {
+    console.error('Error loading accounts:', error);
+    document.getElementById('account-list').innerHTML = '<p style="color: #dc3545;">Error loading data</p>';
+  }
+}
+
+function updateKPIs(accounts) {
+  document.getElementById('total-accounts').textContent = accounts.length;
+  
+  const avgScore = accounts.reduce((sum, a) => sum + (a.strategic_score || 0), 0) / (accounts.length || 1);
+  document.getElementById('avg-strategic-score').textContent = avgScore.toFixed(1);
+}
+
+function renderAccounts(accounts) {
+  const container = document.getElementById('account-list');
+  
+  if (!accounts || accounts.length === 0) {
+    container.innerHTML = '<p style="padding: 1rem; color: #666;">No accounts found</p>';
+    return;
+  }
+  
+  container.innerHTML = `
+    <div class="account-item" style="font-weight: 600; background: #f8f9fa; cursor: default;">
+      <div>Account</div>
+      <div>Strategic Score</div>
+      <div>Revenue</div>
+      <div>Pipeline</div>
+      <div>Tier</div>
+    </div>
+  ` + accounts.map(acc => {
+    const score = acc.strategic_score || 0;
+    const scoreClass = score >= 70 ? 'score-high' : score >= 40 ? 'score-medium' : 'score-low';
+    const tierClass = `tier-${acc.tier || 'standard'}`;
+    
+    const revenue = new Intl.NumberFormat('en-US', { 
+      style: 'currency', 
+      currency: 'USD',
+      minimumFractionDigits: 0 
+    }).format(acc.contracted_revenue || 0);
+    
+    const pipeline = new Intl.NumberFormat('en-US', { 
+      style: 'currency', 
+      currency: 'USD',
+      minimumFractionDigits: 0 
+    }).format(acc.pipeline_value || 0);
+    
+    return `
+      <div class="account-item" onclick="viewAccountDetails('${acc.id}')">
+        <div>
+          <div class="account-name">${acc.company_name}</div>
+          <div class="account-vertical">${acc.vertical_name || 'No vertical'}</div>
+        </div>
+        <div>
+          <span class="score-badge ${scoreClass}">${score.toFixed(1)}</span>
+        </div>
+        <div>${revenue}</div>
+        <div>${pipeline}</div>
+        <div>
+          <span class="tier-badge ${tierClass}">${acc.tier || 'standard'}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function viewAccountDetails(accountId) {
+  const modal = document.getElementById('account-modal');
+  const modalBody = document.getElementById('modal-body');
+  
+  modal.classList.add('active');
+  modalBody.innerHTML = '<div class="loading">Loading account details...</div>';
+  
+  try {
+    // Load buying committee
+    const committeeResponse = await fetch(`/vsi/api/accounts/${accountId}/buying-committee`);
+    const committeeResult = await committeeResponse.json();
+    
+    // Load strategic score details
+    const scoreResponse = await fetch(`/vsi/api/accounts/${accountId}/strategic-score`);
+    const scoreResult = await scoreResponse.json();
+    
+    // Find account name
+    const account = currentData.accounts.find(a => a.id === accountId);
+    document.getElementById('modal-account-name').textContent = account ? account.company_name : 'Account Details';
+    
+    renderAccountDetails(committeeResult.data, scoreResult.data);
+  } catch (error) {
+    console.error('Error loading account details:', error);
+    modalBody.innerHTML = '<p style="color: #dc3545;">Error loading details</p>';
+  }
+}
+
+function renderAccountDetails(committee, scoreData) {
+  const modalBody = document.getElementById('modal-body');
+  
+  // Strategic Score Breakdown
+  let html = '<h3>Strategic Score Breakdown</h3>';
+  if (scoreData && scoreData.components) {
+    const c = scoreData.components;
+    html += `
+      <div class="vsi-grid">
+        <div class="metric-card">
+          <h3>Total Score</h3>
+          <div class="metric-value">${scoreData.strategic_score.toFixed(1)}</div>
+        </div>
+        <div class="metric-card">
+          <h3>Revenue</h3>
+          <div class="metric-value">${new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', minimumFractionDigits: 0}).format(c.revenue)}</div>
+        </div>
+        <div class="metric-card">
+          <h3>Pipeline</h3>
+          <div class="metric-value">${new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', minimumFractionDigits: 0}).format(c.pipeline)}</div>
+        </div>
+        <div class="metric-card">
+          <h3>Health Score</h3>
+          <div class="metric-value">${c.health.toFixed(0)}</div>
+        </div>
+      </div>
+    `;
+  }
+  
+  // Buying Committee
+  html += '<h3 style="margin-top: 2rem;">Buying Committee</h3>';
+  if (committee && committee.length > 0) {
+    html += '<div class="committee-grid">';
+    committee.forEach(contact => {
+      html += `
+        <div class="contact-card role-${contact.decision_role}">
+          <div class="contact-name">${contact.full_name}</div>
+          <div class="contact-title">${contact.job_title || 'No title'}</div>
+          ${contact.email ? `<div style="font-size: 0.85rem; color: #666;">${contact.email}</div>` : ''}
+          <div class="contact-role">${contact.decision_role.replace(/_/g, ' ')}</div>
+          ${contact.engagement_count ? `<div style="font-size: 0.75rem; color: #888; margin-top: 0.5rem;">${contact.engagement_count} engagements</div>` : ''}
+        </div>
+      `;
+    });
+    html += '</div>';
+  } else {
+    html += '<p style="color: #666;">No committee members defined</p>';
+  }
+  
+  modalBody.innerHTML = html;
+}
+
+function closeAccountModal() {
+  document.getElementById('account-modal').classList.remove('active');
+}
+
+async function recalculateAllScores() {
+  if (!confirm('Recalculate strategic scores for all accounts? This may take a moment.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch('/vsi/api/strategic-scores/recalculate-all', {
+      method: 'POST'
+    });
+    const result = await response.json();
+    
+    if (result.ok) {
+      alert(`Successfully updated ${result.data.updated} of ${result.data.total_accounts} accounts`);
+      loadTopAccounts();
+    } else {
+      alert('Error: ' + result.error);
+    }
+  } catch (error) {
+    console.error('Error recalculating scores:', error);
+    alert('Error recalculating scores');
+  }
+}
+
+// Close modal on background click
+document.getElementById('account-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'account-modal') {
+    closeAccountModal();
+  }
+});
+</script>
 {% endblock %}
