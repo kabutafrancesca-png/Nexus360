@@ -1,139 +1,83 @@
 {% extends "base.html" %}
-{% block head %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-{% endblock %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
-  <div>
-    <h1 style="margin:0;">{{ account.company_name }}</h1>
-    <span style="color:var(--text-muted);">{{ account.vertical_name or '' }} &bull; {{ account.tier }} &bull; {{ account.region or '' }}</span>
-  </div>
-  <div style="display:flex;gap:8px;">
-    <a href="{{ url_for('cims.account_detail', account_id=account.id) }}" class="btn btn-outline">SCV</a>
-    <a href="{{ url_for('vsi.index') }}" class="btn btn-outline">← VSI</a>
-  </div>
+<div class="page-head"><div><h1>{{ account.company_name }} — ABM account map</h1>
+  <span class="muted">{{ account.vertical_name or '' }} • {{ account.tier }} • {{ account.region or '' }}</span></div>
+  <div class="row"><a href="{{ url_for('cims.account_detail', account_id=account.id) }}" class="btn btn-outline">Single customer view</a>
+  <a href="{{ url_for('vsi.index') }}" class="btn btn-outline">← VSI</a></div></div>
+
+<div class="kpis">
+  <div class="card kpi"><div class="label">Strategic score</div><div class="value">{{ '%.0f'|format(account.strategic_score or 0) }}</div></div>
+  <div class="card kpi"><div class="label">Entity penetration</div><div class="value">{{ group.entity_penetration }}%</div><div class="sub">{{ group.entities_served }} of {{ group.entities_total }} group entities are customers</div></div>
+  <div class="card kpi"><div class="label">Group ARR</div><div class="value" style="font-size:1.4rem">{{ money(group.group_arr) }}</div></div>
+  <div class="card kpi"><div class="label">Footprint</div><div class="value">{{ group.regions|length }}</div><div class="sub">region(s)</div></div>
 </div>
 
-<div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
+<div class="card"><h3>Buying committee relationship graph</h3>
+  {% if graph.coverage_gaps or graph.unengaged_key_roles %}
+  <div class="flash error" style="word-break:normal">
+    {% if graph.coverage_gaps %}<strong>Coverage gaps:</strong> no {{ graph.coverage_gaps|join(', ') }} mapped. {% endif %}
+    {% if graph.unengaged_key_roles %}<strong>Not yet engaged:</strong> {{ graph.unengaged_key_roles|join(', ') }} have never attended an engagement — target senior executive engagement.{% endif %}</div>{% endif %}
+  <div class="graph-wrap"><svg id="rel-graph" viewBox="0 0 640 460"></svg>
+    <div class="node-panel" id="node-panel"><p class="muted">Click a node to see contact details, engagement history, sentiment, last interaction and the key engagement objective.</p>
+      <div class="small" style="margin-top:14px"><strong>Legend</strong><br>
+      {% for k,(label,desc,obj) in objectives.items() %}<span class="role-dot" data-role="{{ k }}"></span>{{ label }}&nbsp;&nbsp;{% endfor %}<br>
+      Ring colour = sentiment (green positive · grey neutral · red negative).</div></div></div></div>
 
-  <!-- Buying committee -->
-  <div class="card">
-    <h3 style="margin:0 0 4px;">Buying Committee</h3>
-    <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 14px;">People who influence the buying decision.</p>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card"><h3>Organisation structure &amp; penetration depth</h3>
+    <table class="table"><thead><tr><th>Entity</th><th>Region</th><th>Status</th><th>Products</th></tr></thead><tbody>
+    {% for m in group.members %}<tr><td>{% if m.id != account.id %}<a href="{{ url_for('vsi.account_map', account_id=m.id) }}">{{ m.company_name }}</a>{% else %}<strong>{{ m.company_name }}</strong>{% endif %}
+      {{ '(group parent)' if m.id == group.root.id }}</td><td>{{ m.region or '—' }}</td><td><span class="badge {{ m.status }}">{{ m.status|pretty }}</span></td>
+      <td><div class="bar {{ 'good' if m.product_penetration>=50 else 'warn' if m.product_penetration>0 else 'bad' }}" style="width:70px"><span style="width:{{ m.product_penetration }}%"></span></div>
+        <span class="small muted">{{ m.services|map(attribute='name')|join(', ') or 'none' }}</span></td></tr>{% endfor %}</tbody></table>
+    <h3 style="margin-top:14px">Geographic footprint</h3>
+    {% for r, names in group.regions.items() %}<div class="small"><strong>{{ r }}</strong> — {{ names|join(', ') }}</div>{% endfor %}</div>
 
-    <!-- Role legend -->
-    {% set role_colors = {
-      'economic_buyer':'var(--brand)',
-      'technical_evaluator':'var(--cyan)',
-      'champion':'#2ecc71',
-      'influencer':'#f39c12',
-      'blocker':'var(--accent)',
-      'user':'#95a5a6'
-    } %}
-
-    {% if committee %}
-      {% for role in ['economic_buyer','champion','technical_evaluator','influencer','blocker','user'] %}
-        {% set members = committee | selectattr('decision_role','equalto',role) | list %}
-        {% if members %}
-        <div style="margin-bottom:12px;">
-          <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;
-                      color:{{ role_colors.get(role,'#999') }};font-weight:600;margin-bottom:4px;">
-            {{ role.replace('_',' ').title() }}
-          </div>
-          {% for c in members %}
-          <div style="padding:6px 10px;background:var(--bg);border-radius:6px;margin-bottom:4px;">
-            <strong style="font-size:.9rem;">{{ c.full_name }}</strong>
-            <span style="font-size:.8rem;color:var(--text-muted);margin-left:6px;">{{ c.job_title or '' }}</span>
-            <span class="badge" style="margin-left:6px;font-size:.72rem;
-                  background:{{ 'var(--accent)' if c.sentiment=='negative' else '#d4f4dd' if c.sentiment=='positive' else '#e5e8ef' }};">
-              {{ c.sentiment }}
-            </span>
-          </div>
-          {% endfor %}
-        </div>
-        {% endif %}
-      {% endfor %}
-    {% else %}
-      <p style="color:var(--text-muted);">No contacts mapped yet.</p>
-    {% endif %}
-  </div>
-
-  <!-- Sentiment chart + white space -->
-  <div>
-    <div class="card" style="margin-bottom:16px;">
-      <h3 style="margin:0 0 12px;">Sentiment Breakdown</h3>
-      <canvas id="sentimentChart" height="160"></canvas>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 12px;">White Space</h3>
-      <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 10px;">Areas within this account not yet served.</p>
-      {% for w in white_space %}
-      <div style="padding:8px;background:var(--bg);border-radius:6px;margin-bottom:6px;">
-        <strong style="font-size:.88rem;">{{ w.description }}</strong>
-        {% if w.est_value %}<div style="font-size:.8rem;color:var(--cyan);">Est. value: ${{ "{:,.0f}".format(w.est_value) }}</div>{% endif %}
-      </div>
-      {% else %}
-      <p style="color:var(--text-muted);font-size:.85rem;">No white space identified yet.</p>
-      {% endfor %}
-    </div>
-  </div>
+  <div class="card"><h3>White-space analysis</h3>
+    {% for w in white_space %}<div class="row between small" style="margin-bottom:6px"><span class="{{ 'muted' if w.status=='closed' }}">{{ w.description }}{% if w.est_value %} · est. {{ money(w.est_value) }}{% endif %}</span>
+      {% if can('edit_accounts') %}<form method="post" action="{{ url_for('vsi.white_space_status', wid=w.id) }}"><input type="hidden" name="status" value="{{ 'open' if w.status=='closed' else 'closed' }}"><button class="btn btn-outline sm">{{ 'Reopen' if w.status=='closed' else 'Close' }}</button></form>{% endif %}</div>
+    {% else %}<p class="muted small">Nothing recorded yet.</p>{% endfor %}
+    {% if suggestions and can('edit_accounts') %}<h3 style="margin-top:14px">🔎 Detected — not yet tracked</h3>
+      {% for s in suggestions %}<form method="post" action="{{ url_for('vsi.white_space_add', account_id=account.id) }}" class="row between small" style="margin-bottom:6px">
+        <input type="hidden" name="description" value="{{ s.description }}"><input type="hidden" name="est_value" value="{{ s.est_value }}"><span>{{ s.description }}</span><button class="btn sm">Track</button></form>{% endfor %}{% endif %}
+    {% if can('edit_accounts') %}<form method="post" action="{{ url_for('vsi.white_space_add', account_id=account.id) }}" class="row" style="margin-top:12px">
+      <input class="inline-input" name="description" placeholder="e.g. Kitwe division has no connectivity contract" style="flex:2"><input class="inline-input" name="est_value" type="number" placeholder="Est. value" style="flex:1"><button class="btn sm">Add</button></form>{% endif %}</div>
 </div>
 
-<!-- Subsidiaries -->
-{% if subsidiaries %}
-<div class="card" style="margin-bottom:16px;">
-  <h3 style="margin:0 0 12px;">Subsidiaries / Related Entities</h3>
-  <table class="table">
-    <thead><tr><th>Company</th><th>Region</th><th>Status</th><th>ARR</th></tr></thead>
-    <tbody>
-    {% for s in subsidiaries %}
-    <tr>
-      <td><a href="{{ url_for('vsi.account_map', account_id=s.id) }}">{{ s.company_name }}</a></td>
-      <td>{{ s.region or '—' }}</td>
-      <td><span class="badge {{ s.status }}">{{ s.status.replace('_',' ') }}</span></td>
-      <td>${{ "{:,.0f}".format(s.contracted_revenue or 0) }}</td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% endif %}
-
-<!-- Open opportunities -->
-{% if opps %}
-<div class="card">
-  <h3 style="margin:0 0 12px;">Open Opportunities</h3>
-  <table class="table">
-    <thead><tr><th>Name</th><th>Product</th><th>Maturity</th><th>Amount</th><th>Close</th></tr></thead>
-    <tbody>
-    {% for o in opps %}
-    <tr>
-      <td><a href="{{ url_for('pipeline.opp_detail', opp_id=o.id) }}">{{ o.name }}</a></td>
-      <td>{{ o.product_name or '—' }}</td>
-      <td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td>
-      <td>${{ "{:,.0f}".format(o.amount or 0) }}</td>
-      <td>{{ o.expected_close or '—' }}</td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% endif %}
+{% if strategic %}<div class="card"><h3>Why strategic score {{ strategic.score }}?</h3>
+  {% for p in strategic.parts %}<div class="row between small"><span>{{ p.label }}</span><span>{{ p.points }} / {{ p.max }}</span></div>{% endfor %}</div>{% endif %}
+{% if opps %}<div class="card"><h3>Open opportunities</h3><table class="table"><thead><tr><th>Name</th><th>Product</th><th>Maturity</th><th>Amount</th><th>Close</th></tr></thead><tbody>
+  {% for o in opps %}<tr><td><a href="{{ url_for('pipeline.opp_detail', opp_id=o.id) }}">{{ o.name }}</a></td><td>{{ o.product_name or '—' }}</td><td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td><td>${{ o.amount|num }}</td><td>{{ o.expected_close|d }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>
-const committee = {{ committee | tojson }};
-const counts = {positive:0, neutral:0, negative:0};
-committee.forEach(c => { if(counts[c.sentiment]!==undefined) counts[c.sentiment]++; });
-new Chart(document.getElementById('sentimentChart'), {
-  type: 'doughnut',
-  data: {
-    labels: ['Positive','Neutral','Negative'],
-    datasets:[{ data:[counts.positive,counts.neutral,counts.negative],
-                backgroundColor:['#2ecc71','#95a5a6','#e8192c'], borderWidth:2 }]
-  },
-  options:{ plugins:{ legend:{ position:'bottom' } }, cutout:'55%' }
-});
+const G = {{ graph|tojson }}, ACC = {{ {'name': account.company_name}|tojson }};
+const ROLE_COL = {economic_buyer:'#1a2b5e',technical_evaluator:'#00b4d8',champion:'#2ecc71',influencer:'#f39c12',blocker:'#e8192c',user:'#95a5a6'};
+const SENT_COL = {positive:'#2ecc71',neutral:'#b0b6c4',negative:'#e8192c'};
+document.querySelectorAll('.role-dot').forEach(d=>d.style.background=ROLE_COL[d.dataset.role]);
+const svg=document.getElementById('rel-graph'), NS='http://www.w3.org/2000/svg', cx=320, cy=230;
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e;};
+const order=['economic_buyer','champion','technical_evaluator','influencer','blocker','user'];
+const nodes=[...G.nodes].sort((a,b)=>order.indexOf(a.role)-order.indexOf(b.role));
+const pos={}; nodes.forEach((n,i)=>{const a=-Math.PI/2+i*2*Math.PI/Math.max(nodes.length,1); const r=n.role==='user'?200:160;
+  pos[n.id]={x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)};});
+nodes.forEach(n=>{ if(n.reports_to && pos[n.reports_to]) el('line',{x1:pos[n.reports_to].x,y1:pos[n.reports_to].y,x2:pos[n.id].x,y2:pos[n.id].y,stroke:'#9aa3bd','stroke-dasharray':'4 3'});
+  else el('line',{x1:cx,y1:cy,x2:pos[n.id].x,y2:pos[n.id].y,stroke:'#dde2ee','stroke-width':2});});
+const hub=el('g',{}); el('circle',{cx,cy,r:44,fill:'#1a2b5e'},hub); const t=el('text',{x:cx,y:cy+4,'text-anchor':'middle',fill:'#fff','font-size':'11','font-weight':'700'},hub); t.textContent=ACC.name.length>16?ACC.name.slice(0,15)+'…':ACC.name;
+nodes.forEach(n=>{const g=el('g',{class:'node'}); const p=pos[n.id]; const rad=n.role==='economic_buyer'?26:22;
+  el('circle',{class:'main',cx:p.x,cy:p.y,r:rad+4,fill:'#fff',stroke:SENT_COL[n.sentiment]||'#b0b6c4','stroke-width':3},g);
+  el('circle',{cx:p.x,cy:p.y,r:rad,fill:ROLE_COL[n.role]||'#95a5a6'},g);
+  const ini=n.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase(); const a=el('text',{x:p.x,y:p.y+4,'text-anchor':'middle',fill:'#fff','font-size':'11','font-weight':'700'},g); a.textContent=ini;
+  const b=el('text',{x:p.x,y:p.y+rad+16,'text-anchor':'middle','font-size':'10.5',fill:'#1d2433'},g); b.textContent=n.name.length>20?n.name.slice(0,19)+'…':n.name;
+  g.addEventListener('click',()=>show(n)); });
+function esc(s){return String(s??'—').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function show(n){document.getElementById('node-panel').innerHTML=`<h3 style="margin:0">${esc(n.name)}</h3><div class="muted">${esc(n.title)}</div>
+ <dl><dt>Role</dt><dd><span class="role-dot" style="background:${ROLE_COL[n.role]}"></span>${esc(n.role_label)} — ${esc(n.role_desc)}</dd>
+ <dt>Sentiment</dt><dd><span class="badge ${esc(n.sentiment)}">${esc(n.sentiment)}</span></dd>
+ <dt>Contact</dt><dd>${esc(n.email)}${n.phone?' · <a href="tel:'+esc(n.phone)+'">'+esc(n.phone)+'</a>':''}</dd>
+ <dt>Last interaction</dt><dd>${esc((n.last_interaction||'').slice(0,10)||'never')}</dd>
+ <dt>Engagement history</dt><dd>${n.events.length?n.events.map(e=>`<div><a href="/journey/events/${e.id}">${esc(e.title||e.type)}</a> <span class="muted">${esc(e.event_date.slice(0,10))}</span></div>`).join(''):'<span class="muted">No engagements attended</span>'}</dd>
+ <dt>Key engagement objective</dt><dd><strong>${esc(n.objective)}</strong></dd></dl>`;}
+if(!nodes.length){const m=el('text',{x:cx,y:cy+90,'text-anchor':'middle',fill:'#6b7490'});m.textContent='No contacts mapped yet — add contacts in the customer record.';}
 </script>
 {% endblock %}

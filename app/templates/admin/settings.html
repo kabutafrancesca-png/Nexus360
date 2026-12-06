@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><h1>Settings &amp; scheduled jobs</h1>
+  <form method="post" action="{{ url_for('admin.run_jobs') }}"><button class="btn">▶ Run all jobs now</button></form></div>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<div class="card"><h3>Tunables</h3><form method="post" class="stack">
+  {% for k,(label,help) in meta.items() %}<label class="field">{{ label }}<input type="number" name="{{ k }}" value="{{ values[k] }}"><span class="small">{{ help }}</span></label>{% endfor %}
+  <div><button class="btn">Save</button></div></form></div>
+<div class="card"><h3>Last job run <span class="muted small">{{ last_run|dt }}{% if last %} · {{ last.trigger }}{% endif %}</span></h3>
+  {% if last %}<table class="table"><tbody>{% for name, res in last.results.items() %}<tr><td><strong>{{ name|pretty }}</strong></td>
+    <td class="small">{% if res is mapping %}{% if res.error %}<span class="badge failed">error</span> {{ res.error }}{% else %}{% for k,v in res.items() %}{{ k }}: {{ v }}{{ ' · ' if not loop.last }}{% endfor %}{% endif %}{% else %}{{ res }}{% endif %}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">Jobs have not run yet.</p>{% endif %}
+  <p class="small muted">Jobs: overdue tasks, dormant-deal downgrade, e-signature expiry, renewal alerts (180/90/60/30), cross-sell engine, account health &amp; status flags, strategic scores, sector snapshot, retention. CLI: <span class="code">flask --app run jobs-run</span></p></div></div>
+{% endblock %}

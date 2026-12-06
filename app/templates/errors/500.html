@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:60px auto;text-align:center;">
+  <h1 style="margin-top:0;">Something went wrong</h1>
+  <p class="muted">The error has been logged. Please try again, or contact the platform admin.</p>
+  <a class="btn" href="{{ url_for('dashboard.index') }}">Back to dashboard</a>
+</div>
+{% endblock %}

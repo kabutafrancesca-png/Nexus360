@@ -393,7 +393,7 @@
         type: 'bar',
         data: {
           labels: data.by_type.map((x) => x.label),
-          datasets: [{ label: 'Events', data: data.by_type.map((x) => x.count), backgroundColor: '#1a2b5e' }],
+          datasets: [{ label: 'Events', data: data.by_type.map((x) => x.count), backgroundColor: 'rgba(255,255,255,0.32)', borderRadius: 6 }],
         },
         options: { responsive: true, maintainAspectRatio: false },
       });
@@ -406,7 +406,7 @@
           labels: data.by_decision_role.length ? data.by_decision_role.map((x) => x.role) : ['No attendees yet'],
           datasets: [{
             data: data.by_decision_role.length ? data.by_decision_role.map((x) => x.count) : [1],
-            backgroundColor: ['#1a2b5e', '#00b4d8', '#e8192c', '#f4c430', '#6b7490', '#2a9d8f'],
+            backgroundColor: ['rgba(255,255,255,0.30)', '#7dd3fc', '#e8192c', '#ffe680', '#9db0d8', '#2a9d8f'],
           }],
         },
         options: { responsive: true, maintainAspectRatio: false },

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>{{ spec.info.title }} <span class="muted small">v{{ spec.info.version }}</span></h1><p class="muted" style="max-width:760px">{{ spec.info.description }}</p></div>
+  <a class="btn btn-outline" href="{{ url_for('api.openapi') }}">openapi.json</a></div>
+<div class="card"><h3>Quick start</h3>
+<pre class="code">curl -s -X POST {{ request.host_url }}api/auth/token -H 'Content-Type: application/json' \
+  -d '{"email":"am@infratel.test","password":"…"}'
+
+curl -s {{ request.host_url }}api/v1/accounts -H 'Authorization: Bearer &lt;access_token&gt;'
+
+# system-to-system (ERP / eSPF / NOC tooling): API key from Integrations → API Keys
+curl -s -X POST {{ request.host_url }}api/v1/usage -H 'X-API-Key: &lt;key&gt;' -H 'Content-Type: application/json' \
+  -d '{"account_id":"…","product_id":1,"metric_name":"rack_utilization_pct","value":86}'</pre></div>
+{% for path, ops in spec.paths.items() %}{% for method, op in ops.items() %}
+<div class="card tight"><div class="row between"><div><span class="badge {{ 'success' if method=='get' else 'in_review' if method in ['put','patch'] else 'pending_signature' }}" style="min-width:52px;text-align:center">{{ method|upper }}</span>
+  <span class="code">{{ path }}</span></div><span class="badge neutral">{{ op.tags[0] }}</span></div>
+  <div class="small" style="margin-top:6px">{{ op.summary }}{% if not op.security %} <span class="muted">· no auth</span>{% endif %}</div>
+  {% if op.requestBody %}<pre class="code small" style="margin:8px 0 0">{{ op.requestBody.content['application/json'].schema.properties|tojson(indent=1) }}</pre>{% endif %}</div>
+{% endfor %}{% endfor %}
+{% endblock %}

@@ -1,163 +1,57 @@
 {% extends "base.html" %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
-  <div>
-    <h1 style="margin:0;">{{ contract.title }}</h1>
-    <span style="color:var(--text-muted);">{{ contract.company_name }} &bull; {{ contract.contract_number or '' }}</span>
-  </div>
-  <div style="display:flex;gap:8px;align-items:center;">
-    <span class="badge {{ 'active' if contract.status=='active' else 'at_risk' if contract.status in ['expired','terminated'] else '' }}"
-          style="font-size:.9rem;padding:5px 12px;">{{ contract.status.replace('_',' ') }}</span>
-    <a href="{{ url_for('cims.account_detail', account_id=contract.account_id) }}" class="btn btn-outline">Account</a>
-  </div>
+<div class="page-head"><div><h1>{{ c.title }}</h1>
+  <span class="muted">{{ c.contract_number }} · <a href="{{ url_for('cims.account_detail', account_id=c.account_id) }}">{{ c.company_name }}</a> · {{ c.type|upper }} · v{{ c.current_version }}
+  {% if predecessor %}· renews <a href="{{ url_for('contracts.detail', contract_id=c.renewed_from_id) }}">{{ predecessor.contract_number }}</a>{% endif %}</span>
+  <div style="margin-top:6px"><span class="badge {{ c.status }}">{{ c.status|pretty }}</span> {% if c.erp_ref %}<span class="badge neutral">ERP {{ c.erp_ref }}</span>{% endif %}</div></div>
+  <div class="row"><a class="btn btn-outline" href="{{ url_for('contracts.pdf', contract_id=c.id) }}" target="_blank">⬇ PDF</a>
+  {% if editable and can('manage_contracts') %}<a class="btn btn-outline" href="{{ url_for('contracts.edit', contract_id=c.id) }}">✎ Edit</a>{% endif %}
+  {% if c.status=='active' and can('manage_contracts') %}<form method="post" action="{{ url_for('contracts.renew', contract_id=c.id) }}"><button class="btn">🔄 Start renewal</button></form>{% endif %}</div></div>
+
+<div class="kpis">
+  <div class="card kpi"><div class="label">Annual value</div><div class="value" style="font-size:1.4rem">{{ money(c.annual_value) }}</div>
+    <div class="sub">{% if c.discount_pct %}{{ money(c.discount_pct, decimals=1, prefix='') ~ '%' if can('view_pricing') else 'discount restricted' }} discount · {{ 'approved' if c.discount_approved else 'awaiting approval' }}{% endif %}</div></div>
+  <div class="card kpi"><div class="label">Effective</div><div class="value" style="font-size:1.2rem">{{ c.effective_date|d }}</div></div>
+  <div class="card kpi"><div class="label">Expiry</div><div class="value" style="font-size:1.2rem">{{ c.expiry_date|d }}</div><div class="sub">{{ 'auto-renews' if c.auto_renew }}</div></div>
+  <div class="card kpi"><div class="label">Template</div><div class="value" style="font-size:1rem">{{ c.template_name or 'blank' }}</div></div>
 </div>
 
-{% with messages = get_flashed_messages() %}
-  {% if messages %}{% for m in messages %}<div class="card" style="background:#d4f4dd;padding:10px 16px;margin-bottom:12px;">✓ {{ m }}</div>{% endfor %}{% endif %}
-{% endwith %}
+{% if c.sla_terms %}<div class="card tight"><strong>SLA commitments:</strong> {{ c.sla_terms }}</div>{% endif %}
 
-<!-- KPIs -->
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:20px;">
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">ACV (USD)</div>
-    <div style="font-size:1.8rem;font-weight:700;color:var(--brand);">${{ "{:,.0f}".format(contract.annual_value or 0) }}</div>
-  </div>
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Effective</div>
-    <div style="font-size:1rem;font-weight:700;color:var(--brand);">{{ contract.effective_date or '—' }}</div>
-  </div>
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Expiry</div>
-    <div style="font-size:1rem;font-weight:700;color:var(--brand);">{{ contract.expiry_date or '—' }}</div>
-  </div>
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Type</div>
-    <div style="font-size:1.4rem;font-weight:700;color:var(--brand);">{{ contract.type.upper() }}</div>
-  </div>
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Auto-Renew</div>
-    <div style="font-size:1.4rem;font-weight:700;color:{{ 'var(--cyan)' if contract.auto_renew else 'var(--text-muted)' }};">
-      {{ '✓' if contract.auto_renew else '✗' }}</div>
+<div class="card"><div class="row between"><h3 style="margin:0">Workflow</h3><div class="row">
+  {% if can('manage_contracts') %}{% for t in transitions %}
+    <form method="post" action="{{ url_for('contracts.status', contract_id=c.id) }}"><input type="hidden" name="status" value="{{ t }}">
+      <button class="btn {{ '' if t in ['pending_signature','in_review'] else 'btn-outline' }} sm" {% if t=='terminated' %}onclick="return confirm('Terminate this contract?')"{% endif %}>
+      {{ {'in_review':'Submit for review','pending_signature':'Send for e-signature','draft':'Back to draft','active':'Mark executed (offline)','terminated':'Terminate'}[t] }}</button></form>{% endfor %}{% endif %}
+  {% if c.discount_pct and not c.discount_approved and can('approve_discount') %}<form method="post" action="{{ url_for('contracts.approve_discount', contract_id=c.id) }}"><button class="btn sm">✔ Approve discount</button></form>{% endif %}</div></div>
+  {% if successor %}<p class="small">Renewal: <a href="{{ url_for('contracts.detail', contract_id=successor.id) }}">{{ successor.contract_number }}</a> <span class="badge {{ successor.status }}">{{ successor.status|pretty }}</span></p>{% endif %}</div>
+
+<div class="card"><h3>E-signature routing <span class="muted small">(same order = parallel · ascending order = sequential)</span></h3>
+  <table class="table"><thead><tr><th>Order</th><th>Signatory</th><th>Status</th><th>Signed</th><th>Expires</th><th></th></tr></thead><tbody>
+  {% for s in sigs %}<tr><td>{{ s.sign_order }}</td><td><strong>{{ s.full_name }}</strong><div class="small muted">{{ pii(s.email) }}</div></td>
+    <td><span class="badge {{ s.status }}">{{ s.status }}</span>{% if s.status=='pending' and c.status=='pending_signature' %}<span class="small muted"> {{ 'awaiting signature' if s.sign_order==current_group else 'waiting for earlier signers' }}</span>{% endif %}
+      {% if s.decline_reason %}<div class="small">“{{ s.decline_reason }}”</div>{% endif %}</td>
+    <td>{{ s.signed_at|dt }}</td><td>{{ s.expires_at|dt if s.status=='pending' else '—' }}</td>
+    <td>{% if can('manage_contracts') %}<div class="row">
+      {% if s.status!='signed' and c.status=='pending_signature' %}<form method="post" action="{{ url_for('contracts.signatory_resend', contract_id=c.id, sig_id=s.id) }}"><button class="btn btn-outline sm">Resend link</button></form>
+        {% if s.status=='pending' and s.sign_order==current_group %}<a class="small code" href="{{ url_for('contracts.sign', token=s.sign_token) }}" target="_blank">open link</a>{% endif %}{% endif %}
+      {% if editable %}<form method="post" action="{{ url_for('contracts.signatory_delete', contract_id=c.id, sig_id=s.id) }}"><button class="btn btn-danger sm">✕</button></form>{% endif %}</div>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="empty">No signatories yet.</td></tr>{% endfor %}</tbody></table>
+  {% if editable and can('manage_contracts') %}<form method="post" action="{{ url_for('contracts.signatory_add', contract_id=c.id) }}" class="row" style="margin-top:10px">
+    <select name="contact_id" class="inline-input" style="width:200px"><option value="">— customer contact —</option>{% for ct in contacts %}<option value="{{ ct.id }}">{{ ct.full_name }}</option>{% endfor %}</select>
+    <span class="muted small">or</span><input class="inline-input" name="full_name" placeholder="Full name" style="width:150px"><input class="inline-input" name="email" placeholder="email" style="width:190px">
+    <input class="inline-input" name="sign_order" type="number" min="1" value="1" style="width:70px" title="Signing order"><button class="btn sm">Add signatory</button></form>{% endif %}</div>
+
+<div class="grid" style="grid-template-columns:2fr 1fr">
+  <div class="card"><h3>Contract text (v{{ version.version_no if version else '—' }})</h3>
+    {% if version and version.body_html %}<div class="contract-body">{{ version.body_html|safe }}</div>{% else %}<p class="muted">No body text. Upload a PDF or edit the contract.</p>{% endif %}</div>
+  <div class="stack">
+    <div class="card"><h3>Repository</h3>
+      {% if c.pdf_path %}<p><a href="{{ url_for('contracts.file', contract_id=c.id) }}">📎 {{ c.pdf_filename }}</a></p>{% else %}<p class="muted small">No PDF stored.</p>{% endif %}
+      {% if can('manage_contracts') %}<form method="post" action="{{ url_for('contracts.upload', contract_id=c.id) }}" enctype="multipart/form-data"><input type="file" name="file" accept="application/pdf" required><button class="btn sm" style="margin-top:6px">Upload PDF</button></form>{% endif %}
+      <div class="small muted" style="margin-top:8px">Tags: {{ c.company_name }} · {{ c.type|upper }} · effective {{ c.effective_date|d }} · expires {{ c.expiry_date|d }} · ACV {{ money(c.annual_value) }}</div></div>
+    <div class="card"><h3>Renewal alerts</h3>{% for a in alerts %}<div class="row between small"><span>{{ a.days_before }} days before expiry</span><span>{{ ('sent ' ~ a.notified_at|d) if a.notified_at else 'scheduled' }}</span></div>{% else %}<p class="muted small">Scheduled once the contract is active.</p>{% endfor %}</div>
+    <div class="card"><h3>Version history</h3>{% for v in versions %}<div class="small" style="margin-bottom:6px"><a href="{{ url_for('contracts.version_view', contract_id=c.id, n=v.version_no) }}">v{{ v.version_no }}</a> · {{ v.created_at|dt }} · {{ v.author or 'system' }}<div class="muted">{{ v.change_summary }}</div></div>{% endfor %}</div>
   </div>
 </div>
-
-<div class="grid" style="grid-template-columns:1fr 1fr;">
-
-  <!-- Status transitions -->
-  <div class="card">
-    <h3 style="margin:0 0 12px;">Move Status</h3>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;">
-      {% set flow = [('in_review','Submit for Review'),('pending_signature','Send for Signature'),
-                     ('active','Mark Active'),('terminated','Terminate')] %}
-      {% for s, label in flow %}
-      {% if contract.status != s %}
-      <form method="post" action="{{ url_for('contracts.set_status', contract_id=contract.id) }}">
-        <input type="hidden" name="status" value="{{ s }}">
-        <button class="btn {{ 'btn-danger' if s=='terminated' else 'btn-outline' }}"
-                style="font-size:.82rem;padding:6px 12px;"
-                onclick="return confirm('Set status to {{ s }}?')">{{ label }}</button>
-      </form>
-      {% endif %}
-      {% endfor %}
-    </div>
-  </div>
-
-  <!-- Versions -->
-  <div class="card">
-    <h3 style="margin:0 0 12px;">Versions</h3>
-    {% for v in versions %}
-    <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:.85rem;">
-      <strong>v{{ v.version_no }}</strong>
-      <span style="color:var(--text-muted);margin-left:6px;">{{ v.created_at[:10] if v.created_at else '' }}</span>
-      <span style="color:var(--text-muted);margin-left:6px;">by {{ v.created_by_name or 'system' }}</span>
-      {% if v.change_summary %}<div style="color:var(--text-muted);">{{ v.change_summary }}</div>{% endif %}
-    </div>
-    {% else %}<p style="color:var(--text-muted);">No versions recorded.</p>{% endfor %}
-  </div>
-
-</div>
-
-<!-- E-Signature signatories -->
-<div class="card" style="margin-top:16px;">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-    <h3 style="margin:0;">E-Signature Signatories</h3>
-    <button class="btn btn-outline" style="font-size:.82rem;"
-            onclick="document.getElementById('sig-modal').style.display='flex'">+ Add Signatory</button>
-  </div>
-
-  {% if signatories %}
-  <table class="table">
-    <thead><tr><th>Name</th><th>Email</th><th>Order</th><th>Status</th><th>Signed</th><th>Signing Link</th></tr></thead>
-    <tbody>
-    {% for s in signatories %}
-    <tr>
-      <td><strong>{{ s.full_name }}</strong></td>
-      <td>{{ s.email }}</td>
-      <td>{{ s.sign_order }}</td>
-      <td>
-        <span class="badge {{ 'active' if s.status=='signed' else 'at_risk' if s.status=='declined' else '' }}">
-          {{ s.status }}</span>
-      </td>
-      <td style="font-size:.82rem;">{{ s.signed_at[:10] if s.signed_at else '—' }}</td>
-      <td>
-        {% if s.status == 'pending' and s.sign_token %}
-          <a href="{{ url_for('contracts.sign_page', token=s.sign_token) }}"
-             target="_blank" style="font-size:.8rem;">Open link</a>
-          <form method="post"
-                action="{{ url_for('contracts.resend_link', contract_id=contract.id, sig_id=s.id) }}"
-                style="display:inline;margin-left:8px;">
-            <button class="btn btn-outline" style="padding:2px 8px;font-size:.75rem;">Regenerate</button>
-          </form>
-        {% else %}—{% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p style="color:var(--text-muted);">No signatories added yet.</p>
-  {% endif %}
-</div>
-
-<!-- Add signatory modal -->
-<div id="sig-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);
-     z-index:999;align-items:center;justify-content:center;">
-  <div class="card" style="width:420px;max-width:95vw;">
-    <h2 style="margin:0 0 16px;">Add Signatory</h2>
-    <form method="post" action="{{ url_for('contracts.add_signatory', contract_id=contract.id) }}"
-          style="display:flex;flex-direction:column;gap:12px;">
-      <label style="font-size:.85rem;color:var(--text-muted);">Full Name *
-        <input type="text" name="full_name" required style="width:100%;margin-top:4px;">
-      </label>
-      <label style="font-size:.85rem;color:var(--text-muted);">Email *
-        <input type="email" name="email" required style="width:100%;margin-top:4px;">
-      </label>
-      <label style="font-size:.85rem;color:var(--text-muted);">Signing Order
-        <input type="number" name="sign_order" value="1" min="1"
-               style="width:100%;margin-top:4px;">
-        <span style="font-size:.78rem;color:var(--text-muted);">Same number = parallel signing</span>
-      </label>
-      <label style="font-size:.85rem;color:var(--text-muted);">Link to Contact (optional)
-        <select name="contact_id" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
-          <option value="">— None —</option>
-          {% for c in contacts %}
-            <option value="{{ c.id }}">{{ c.full_name }} ({{ c.email or 'no email' }})</option>
-          {% endfor %}
-        </select>
-      </label>
-      <div style="display:flex;gap:10px;">
-        <button class="btn" type="submit" style="flex:1;">Add</button>
-        <button type="button" class="btn btn-outline" style="flex:1;"
-                onclick="document.getElementById('sig-modal').style.display='none'">Cancel</button>
-      </div>
-    </form>
-  </div>
-</div>
-{% endblock %}
-{% block scripts %}
-<script>
-document.getElementById('sig-modal').addEventListener('click', function(e){
-  if(e.target===this) this.style.display='none';
-});
-</script>
 {% endblock %}

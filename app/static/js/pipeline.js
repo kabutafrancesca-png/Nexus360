@@ -532,8 +532,8 @@
       data: {
         labels: data.by_stage.map((s) => STAGE_LABELS[s.stage] || s.stage),
         datasets: [
-          { label: 'Total ($)', data: data.by_stage.map((s) => s.total_amount), backgroundColor: '#1a2b5e' },
-          { label: 'Weighted ($)', data: data.by_stage.map((s) => s.weighted_amount), backgroundColor: '#00b4d8' },
+          { label: 'Total ($)', data: data.by_stage.map((s) => s.total_amount), backgroundColor: 'rgba(255,255,255,0.32)', borderRadius: 6 },
+          { label: 'Weighted ($)', data: data.by_stage.map((s) => s.weighted_amount), backgroundColor: '#7dd3fc', borderRadius: 6 },
         ],
       },
       options: { responsive: true, maintainAspectRatio: false },
@@ -547,7 +547,7 @@
         labels: data.by_maturity.map((m) => m.maturity.toUpperCase()),
         datasets: [{
           data: data.by_maturity.map((m) => m.deals),
-          backgroundColor: ['#d4a373', '#9aa5b1', '#f4c430', '#00b4d8'],
+          backgroundColor: ['#e0a96d', '#c3d4f4', '#ffe680', '#7dd3fc'],
         }],
       },
       options: { responsive: true, maintainAspectRatio: false },

@@ -50,7 +50,8 @@ class Person3IntegrationTests(unittest.TestCase):
                 "DELETE FROM notifications WHERE title LIKE ? OR body LIKE ?",
                 (f"%{self.tag}%", f"%{self.tag}%"),
             )
-            execute("DELETE FROM audit_logs WHERE changes::text LIKE ?", (f"%{self.tag}%",))
+            # NOTE: audit_logs is append-only (DB trigger) — test entries are
+            # tagged and left behind intentionally.
 
     def _login(self, email="admin@infratel.test", password="nexus123"):
         self.client.get("/logout", follow_redirects=False)

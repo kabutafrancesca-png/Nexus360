@@ -1,4 +1,4 @@
-/* Experiential Journey Tracker styles (Infratel Nexus 360) */
+/* Experiential Journey Tracker styles — liquid glass edition */
 .j-header {
   display: flex;
   justify-content: space-between;
@@ -9,19 +9,19 @@
 }
 .j-header h1 { margin: 0 0 4px; }
 .j-subtitle { margin: 0; color: var(--text-muted); font-size: .9rem; }
-.btn-sm { padding: 6px 11px; font-size: .82rem; }
 .hidden { display: none !important; }
 
 /* Notifications Bell */
 .j-bell-wrap { position: relative; }
 .j-bell-btn { display: inline-flex; align-items: center; gap: 6px; }
 .j-bell-badge {
-  background: var(--accent);
+  background: linear-gradient(135deg, #ff6b81, #e8192c);
   color: #fff;
   border-radius: 999px;
   padding: 1px 7px;
   font-size: .75rem;
   font-weight: 700;
+  box-shadow: 0 0 10px rgba(255, 80, 100, 0.5);
 }
 .j-bell-popover {
   position: absolute;
@@ -30,60 +30,52 @@
   width: 380px;
   max-width: 92vw;
   z-index: 900;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
+  box-shadow: 0 18px 48px rgba(2, 8, 26, 0.6);
   padding: 14px;
 }
-.j-bell-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-.j-notif-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 340px;
-  overflow-y: auto;
-}
+.j-bell-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.j-notif-list { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; }
 .j-notif-item {
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
   padding: 9px 11px;
   font-size: .84rem;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.04);
 }
 .j-notif-item.unread {
-  border-left: 4px solid var(--accent);
-  background: #fdf6f6;
+  border-left: 3px solid var(--accent);
+  background: rgba(125, 211, 252, 0.10);
 }
-.j-notif-title { font-weight: 700; color: var(--brand); margin-bottom: 3px; }
+.j-notif-title { font-weight: 700; color: #ffffff; margin-bottom: 3px; }
 .j-notif-body { color: var(--text); font-size: .81rem; margin-bottom: 5px; }
 .j-notif-foot { display: flex; justify-content: space-between; align-items: center; font-size: .74rem; color: var(--text-muted); }
 
 /* Toast & Trigger Banner */
 .j-toast {
-  padding: 12px 16px;
-  border-radius: 8px;
+  padding: 12px 18px;
+  border-radius: 12px;
   margin-bottom: 14px;
   font-size: .9rem;
   font-weight: 500;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  background: rgba(52, 211, 153, 0.12);
+  color: #a7f3d0;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(2, 8, 26, 0.4);
 }
-.j-toast.success { background: #d4f4dd; color: #1a6632; border-color: #a9e2b9; }
-.j-toast.error { background: #fde2e2; color: #9b1c1c; border-color: #f5bcbc; }
-
+.j-toast.error { background: rgba(248, 113, 113, 0.12); color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
 .j-trigger-banner {
-  background: linear-gradient(135deg, #eef6ff, #f5fbfd);
-  border: 1.5px solid var(--cyan);
-  border-left: 5px solid var(--brand);
+  background: linear-gradient(135deg, rgba(125, 211, 252, 0.14), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(143, 216, 255, 0.35);
+  border-left: 4px solid #ffffff;
 }
 .j-trigger-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
-  color: var(--brand);
+  color: #ffffff;
 }
 .j-close {
   background: transparent;
@@ -93,6 +85,7 @@
   cursor: pointer;
   color: var(--text-muted);
 }
+.j-close:hover { color: #fff; }
 .j-trigger-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -100,9 +93,9 @@
   margin-top: 8px;
 }
 .j-trigger-pill {
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
   padding: 9px 11px;
   font-size: .85rem;
 }
@@ -119,17 +112,17 @@
   flex-direction: column;
   gap: 4px;
   margin-bottom: 0;
-  border-left: 4px solid var(--cyan);
+  border-left: 3px solid rgba(255, 255, 255, 0.35);
 }
-.j-kpi-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); font-weight: 600; }
-.j-kpi-val { font-size: 1.55rem; color: var(--brand); }
+.j-kpi-label { font-size: .76rem; text-transform: uppercase; letter-spacing: .07em; color: var(--text-muted); font-weight: 600; }
+.j-kpi-val { font-size: 1.55rem; color: #ffffff; text-shadow: 0 0 20px rgba(143, 216, 255, 0.35); }
 .j-kpi-sub { font-size: .82rem; color: var(--text-muted); }
-
 .j-tabs {
   display: flex;
   gap: 6px;
-  border-bottom: 2px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   margin-bottom: 16px;
+  flex-wrap: wrap;
 }
 .j-tab {
   background: transparent;
@@ -139,10 +132,12 @@
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
-  border-bottom: 3px solid transparent;
-  margin-bottom: -2px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 8px 8px 0 0;
 }
-.j-tab.active { color: var(--brand); border-bottom-color: var(--accent); }
+.j-tab:hover { color: #fff; }
+.j-tab.active { color: #ffffff; border-bottom-color: #ffffff; }
 .j-tab-panel { display: none; }
 .j-tab-panel.active { display: block; }
 
@@ -153,10 +148,7 @@
   gap: 18px;
   align-items: start;
 }
-@media (max-width: 980px) {
-  .j-split { grid-template-columns: 1fr; }
-}
-
+@media (max-width: 980px) { .j-split { grid-template-columns: 1fr; } }
 .j-form { display: flex; flex-direction: column; gap: 11px; }
 .j-form label, .j-field-label {
   display: flex;
@@ -167,25 +159,33 @@
   color: var(--text);
 }
 .j-form input, .j-form select, .j-form textarea {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
   font-size: .9rem;
   font-family: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
 }
+.j-form input:focus, .j-form select:focus, .j-form textarea:focus {
+  outline: none;
+  border-color: rgba(143, 216, 255, 0.5);
+  box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.13);
+}
+.j-form select option { background: #0a1a44; color: var(--text); }
 .j-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
 .j-attendees-box {
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
   padding: 8px 10px;
   max-height: 150px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background: #fafbfe;
+  background: rgba(255, 255, 255, 0.03);
 }
+.j-attendees-box label { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
 .j-checkbox {
   flex-direction: row !important;
   align-items: center;
@@ -194,72 +194,53 @@
   cursor: pointer;
 }
 .j-trigger-box {
-  background: #f5f7fc;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-
-.j-panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
+.j-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .j-panel-head h2 { margin: 0; }
 .j-filters { display: flex; gap: 8px; flex-wrap: wrap; }
 .j-filters select, .j-toolbar select {
   padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
   font-size: .86rem;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
 }
+.j-filters select option, .j-toolbar select option { background: #0a1a44; }
 .j-toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; }
 
 /* Timeline */
-.j-timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 680px;
-  overflow-y: auto;
-}
+.j-timeline { display: flex; flex-direction: column; gap: 10px; max-height: 680px; overflow-y: auto; }
 .j-event-card {
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--brand);
-  border-radius: 8px;
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid rgba(255, 255, 255, 0.4);
+  border-radius: 12px;
   padding: 12px 14px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.035);
 }
-.j-event-card.qualifying { border-left-color: var(--cyan); }
-.j-event-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 5px;
-}
-.j-event-title { font-weight: 700; color: var(--brand); font-size: .96rem; }
+.j-event-card.qualifying { border-left-color: var(--accent); }
+.j-event-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+.j-event-title { font-weight: 700; color: #ffffff; font-size: .96rem; }
 .j-event-meta { font-size: .82rem; color: var(--text-muted); margin-bottom: 6px; }
 .j-attendee-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
-.badge.qualifying { background: #d6f5fb; color: #0b5d73; }
-.badge.overdue { background: #fde2e2; color: #9b1c1c; }
-.badge.open { background: #cfe8ff; color: #1a4d80; }
-.badge.in_progress { background: #fbe8a6; color: #7a5a00; }
-.badge.done { background: #d4f4dd; color: #1a6632; }
+.badge.qualifying { background: rgba(125, 211, 252, 0.16); color: #bae6fd; border-color: rgba(125, 211, 252, 0.35); }
 
 .j-chart-box { position: relative; height: 270px; }
 
+/* Task modal */
 .j-modal {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, .55);
+  background: rgba(3, 8, 24, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;

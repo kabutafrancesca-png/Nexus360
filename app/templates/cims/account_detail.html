@@ -1,177 +1,119 @@
 {% extends "base.html" %}
-{% block content %}
-<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
-  <div>
-    <h1 style="margin:0;">{{ account.company_name }}</h1>
-    <span class="badge {{ account.status }}" style="margin-top:6px;display:inline-block;">{{ account.status.replace('_',' ') }}</span>
-    <span class="badge" style="margin-left:6px;">{{ account.tier }}</span>
-    <span style="margin-left:8px;color:var(--text-muted);font-size:.85rem;">{{ account.vertical_name or '' }} &bull; {{ account.region or '' }}</span>
+{% macro contact_node(c) %}
+<li>
+  <strong>{{ c.full_name }}</strong> <span class="muted small">{{ c.job_title or '' }}</span>
+  <span class="badge">{{ c.decision_role|pretty }}</span><span class="badge {{ c.sentiment }}">{{ c.sentiment }}</span>
+  <div class="small muted">
+    {% if can('view_pii') %}{% if c.email %}✉ {{ c.email }}{% endif %} {% if c.phone %}· <a href="tel:{{ c.phone }}">📞 {{ c.phone }}</a>{% endif %}
+    {% else %}contact details restricted{% endif %}
+    {% if c.last_interaction_at %}· last interaction {{ c.last_interaction_at|d }}{% endif %}
+    {% if can('edit_accounts') %}· <a href="#" onclick="editContact({{ c|tojson|forceescape }});return false;">edit</a>{% endif %}
   </div>
-  <a href="{{ url_for('cims.account_edit', account_id=account.id) }}" class="btn btn-outline">Edit Account</a>
+  {% if c.children %}<ul>{% for ch in c.children %}{{ contact_node(ch) }}{% endfor %}</ul>{% endif %}
+</li>
+{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ account.company_name }}</h1>
+    <span class="muted">{{ account.vertical_name or 'No vertical' }} • {{ account.tier|title }} • {{ account.region or '—' }}
+      {% if account.parent_name %}• subsidiary of <a href="{{ url_for('cims.account_detail', account_id=account.parent_account_id) }}">{{ account.parent_name }}</a>{% endif %}
+      • AM: {{ account.owner_name or 'unassigned' }}</span>
+    <div style="margin-top:6px"><span class="badge {{ account.status }}">{{ account.status|pretty }}</span>
+      <span class="badge {{ account.data_class }}">{{ account.data_class|pretty }}</span></div>
+  </div>
+  <div class="row">
+    {% if can('edit_accounts') %}<form method="post" action="{{ url_for('cims.account_refresh', account_id=account.id) }}"><button class="btn btn-outline">↻ Recalculate health</button></form>
+    <a href="{{ url_for('cims.account_edit', account_id=account.id) }}" class="btn btn-outline">Edit</a>{% endif %}
+    <a href="{{ url_for('vsi.account_map', account_id=account.id) }}" class="btn btn-outline">ABM map</a>
+    <a href="{{ url_for('crosssell.account_view', account_id=account.id) }}" class="btn btn-outline">Cross-sell</a>
+    <a href="{{ url_for('journey.account_history', account_id=account.id) }}" class="btn btn-outline">Engagements</a>
+    {% if can('view_audit') %}<a href="{{ url_for('admin.audit_log', entity_type='account', entity_id=account.id) }}" class="btn btn-outline">Audit</a>{% endif %}
+  </div>
 </div>
 
-{% with messages = get_flashed_messages() %}{% if messages %}{% for m in messages %}<div class="card" style="background:#d4f4dd;padding:10px 16px;margin-bottom:12px;">✓ {{ m }}</div>{% endfor %}{% endif %}{% endwith %}
-
-<!-- KPI row -->
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:20px;">
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Health Score</div>
-    <div style="font-size:2rem;font-weight:700;color:{{ 'var(--accent)' if account.health_score < 50 else 'var(--cyan)' if account.health_score < 70 else '#2ecc71' }};">{{ account.health_score }}</div>
-  </div>
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">ARR (USD)</div>
-    <div style="font-size:2rem;font-weight:700;color:var(--brand);">${{ "{:,.0f}".format(account.contracted_revenue or 0) }}</div>
-  </div>
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Open Deals</div>
-    <div style="font-size:2rem;font-weight:700;color:var(--brand);">{{ opps|length }}</div>
-  </div>
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Contracts</div>
-    <div style="font-size:2rem;font-weight:700;color:var(--brand);">{{ contracts|length }}</div>
-  </div>
-  <div class="card" style="text-align:center;">
-    <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Contacts</div>
-    <div style="font-size:2rem;font-weight:700;color:var(--brand);">{{ contacts|length }}</div>
-  </div>
+<div class="kpis">
+  <div class="card kpi"><div class="label">Health score</div><div class="value">{{ account.health_score }}</div><div class="sub">{{ health.status_reason if health else '' }}</div></div>
+  <div class="card kpi"><div class="label">ARR</div><div class="value" style="font-size:1.4rem">{{ money(account.contracted_revenue) }}</div></div>
+  <div class="card kpi"><div class="label">Open opportunities</div><div class="value">{{ opps|rejectattr('stage','in',['closed_won','closed_lost'])|list|length }}</div></div>
+  <div class="card kpi {{ 'alert' if actions|length }}"><div class="label">Outstanding actions</div><div class="value">{{ actions|length }}</div></div>
+  <div class="card kpi"><div class="label">Strategic score</div><div class="value">{{ '%.0f'|format(account.strategic_score or 0) }}</div><div class="sub">VSI ranking</div></div>
 </div>
 
 <div class="grid" style="grid-template-columns:1fr 1fr;">
+  <div class="card"><h3>Why this health score?</h3>
+  {% if health %}{% for p in health.parts %}
+    <div class="row between small" style="margin-bottom:6px"><span><strong>{{ p.label }}</strong> — <span class="muted">{{ p.why }}</span></span><span>{{ p.points }}</span></div>
+  {% endfor %}{% else %}<p class="muted">Not yet calculated.</p>{% endif %}</div>
 
-  <!-- Contacts -->
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h3 style="margin:0;">Contacts</h3>
-      <button class="btn" style="padding:4px 10px;font-size:.8rem;"
-              onclick="document.getElementById('contact-modal').style.display='flex'">+ Add</button>
-    </div>
-    {% for c in contacts %}
-    <div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
-      <div>
-        <strong>{{ c.full_name }}</strong>
-        <div style="font-size:.82rem;color:var(--text-muted);">{{ c.job_title or '' }} &bull; <span class="badge" style="font-size:.72rem;">{{ c.decision_role.replace('_',' ') }}</span></div>
-        {% if c.email %}<div style="font-size:.8rem;">{{ c.email }}</div>{% endif %}
-      </div>
-      <form method="post" action="{{ url_for('cims.contact_delete', contact_id=c.id) }}">
-        <button class="btn btn-danger" style="padding:3px 8px;font-size:.75rem;"
-                onclick="return confirm('Remove {{ c.full_name }}?')">✕</button>
-      </form>
-    </div>
-    {% else %}<p style="color:var(--text-muted);">No contacts yet.</p>{% endfor %}
-  </div>
-
-  <!-- Services -->
-  <div class="card">
-    <h3 style="margin:0 0 12px;">Current Services</h3>
-    {% for s in services %}
-    <div style="padding:6px 0;border-bottom:1px solid var(--border);">
-      <strong>{{ s.product_name }}</strong>
-      <span style="font-size:.8rem;color:var(--text-muted);margin-left:8px;">{{ s.category }}</span>
-      <div style="font-size:.82rem;">${{ "{:,.0f}".format(s.monthly_value or 0) }}/mo
-        <span class="badge {{ 'active' if s.is_active else 'at_risk' }}" style="margin-left:6px;">{{ 'Active' if s.is_active else 'Inactive' }}</span>
-      </div>
-    </div>
-    {% else %}<p style="color:var(--text-muted);">No services recorded.</p>{% endfor %}
-  </div>
-
+  <div class="card"><h3>Outstanding actions</h3>
+  {% for t in actions %}<div class="row between small" style="margin-bottom:6px"><span>{{ t.title }} <span class="muted">· {{ t.assignee or 'unassigned' }}</span></span>
+    <span><span class="badge {{ t.status }}">{{ t.status|pretty }}</span> {{ t.due_at|d }}</span></div>
+  {% else %}<p class="muted">Nothing outstanding.</p>{% endfor %}
+  {% if upcoming %}<h3 style="margin-top:14px">Upcoming engagements</h3>
+    {% for e in upcoming %}<div class="small"><a href="{{ url_for('journey.event_detail', event_id=e.id) }}">{{ e.title or e.type|pretty }}</a> · {{ e.event_date|dt }}</div>{% endfor %}{% endif %}</div>
 </div>
 
-<!-- Opportunities -->
-{% if opps %}
-<div class="card" style="margin-top:16px;">
-  <h3 style="margin:0 0 12px;">Open Opportunities</h3>
-  <table class="table">
-    <thead><tr><th>Name</th><th>Stage</th><th>Maturity</th><th>Amount</th><th>Close</th></tr></thead>
-    <tbody>
-    {% for o in opps %}
-      <tr>
-        <td><a href="{{ url_for('pipeline.opp_detail', opp_id=o.id) }}">{{ o.name }}</a></td>
-        <td>{{ o.stage.replace('_',' ') }}</td>
-        <td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td>
-        <td>${{ "{:,.0f}".format(o.amount or 0) }}</td>
-        <td>{{ o.expected_close or '—' }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="card">
+  <div class="row between"><h3 style="margin:0">Contacts &amp; reporting hierarchy</h3>
+    {% if can('edit_accounts') %}<button class="btn sm" onclick="openContact()">+ Add contact</button>{% endif %}</div>
+  {% if tree %}<ul class="tree" style="margin-top:10px">{% for c in tree %}{{ contact_node(c) }}{% endfor %}</ul>{% else %}<p class="muted">No contacts yet.</p>{% endif %}
 </div>
-{% endif %}
 
-<!-- Contracts -->
-{% if contracts %}
-<div class="card" style="margin-top:16px;">
-  <h3 style="margin:0 0 12px;">Contracts</h3>
-  <table class="table">
-    <thead><tr><th>Ref</th><th>Title</th><th>Status</th><th>Expiry</th><th>ACV</th></tr></thead>
-    <tbody>
-    {% for c in contracts %}
-      <tr>
-        <td><a href="{{ url_for('contracts.detail', contract_id=c.id) }}">{{ c.contract_number or c.id[:8] }}</a></td>
-        <td>{{ c.title }}</td>
-        <td><span class="badge {{ 'active' if c.status=='active' else 'at_risk' }}">{{ c.status }}</span></td>
-        <td>{{ c.expiry_date or '—' }}</td>
-        <td>${{ "{:,.0f}".format(c.annual_value or 0) }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="grid" style="grid-template-columns:1fr 1fr;">
+  <div class="card"><h3>Current services</h3>
+    <table class="table"><thead><tr><th>Product</th><th>Category</th><th>Monthly</th><th>Since</th></tr></thead><tbody>
+    {% for s in services %}<tr><td>{{ s.product_name }}</td><td>{{ s.category or '—' }}</td><td>{{ money(s.monthly_value) }}</td><td>{{ s.started_on|d }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No active services.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="card"><h3>Opportunities</h3>
+    <table class="table"><thead><tr><th>Name</th><th>Stage</th><th>Maturity</th><th>Amount</th></tr></thead><tbody>
+    {% for o in opps %}<tr><td><a href="{{ url_for('pipeline.opp_detail', opp_id=o.id) }}">{{ o.name }}</a></td><td>{{ o.stage|pretty }}</td>
+      <td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td><td>${{ o.amount|num }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">None.</td></tr>{% endfor %}</tbody></table></div>
 </div>
-{% endif %}
 
-<!-- Engagement Timeline -->
-{% if events %}
-<div class="card" style="margin-top:16px;">
-  <h3 style="margin:0 0 12px;">Recent Engagements</h3>
-  {% for e in events %}
-  <div style="padding:8px 0;border-bottom:1px solid var(--border);">
-    <div style="display:flex;justify-content:space-between;">
-      <strong>{{ e.title or e.type.replace('_',' ').title() }}</strong>
-      <span style="font-size:.82rem;color:var(--text-muted);">{{ e.event_date[:10] if e.event_date else '' }}</span>
-    </div>
-    {% if e.outcome_notes %}<p style="margin:4px 0 0;font-size:.85rem;color:var(--text-muted);">{{ e.outcome_notes }}</p>{% endif %}
-  </div>
-  {% endfor %}
-</div>
-{% endif %}
+<div class="card"><h3>Contracts &amp; renewal dates</h3>
+  <table class="table"><thead><tr><th>Ref</th><th>Title</th><th>Status</th><th>Expiry</th><th>ACV</th></tr></thead><tbody>
+  {% for c in contracts %}<tr><td><a href="{{ url_for('contracts.detail', contract_id=c.id) }}">{{ c.contract_number }}</a></td><td>{{ c.title }}</td>
+    <td><span class="badge {{ c.status }}">{{ c.status|pretty }}</span></td><td>{{ c.expiry_date|d }}</td><td>{{ money(c.annual_value) }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No contracts.</td></tr>{% endfor %}</tbody></table></div>
 
-<!-- Add Contact Modal -->
-<div id="contact-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;align-items:center;justify-content:center;">
-  <div class="card" style="width:420px;max-width:95vw;">
-    <h2 style="margin:0 0 16px;">Add Contact</h2>
-    <form method="post" action="{{ url_for('cims.contact_create', account_id=account.id) }}"
-          style="display:flex;flex-direction:column;gap:11px;">
-      <label style="font-size:.85rem;color:var(--text-muted);">Full Name *
-        <input type="text" name="full_name" required style="width:100%;margin-top:4px;">
-      </label>
-      <label style="font-size:.85rem;color:var(--text-muted);">Job Title
-        <input type="text" name="job_title" style="width:100%;margin-top:4px;">
-      </label>
-      <label style="font-size:.85rem;color:var(--text-muted);">Email
-        <input type="email" name="email" style="width:100%;margin-top:4px;">
-      </label>
-      <label style="font-size:.85rem;color:var(--text-muted);">Phone
-        <input type="text" name="phone" style="width:100%;margin-top:4px;">
-      </label>
-      <label style="font-size:.85rem;color:var(--text-muted);">Role in Buying Committee
-        <select name="decision_role" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
-          {% for r in ['economic_buyer','technical_evaluator','champion','influencer','blocker','user'] %}
-            <option value="{{ r }}">{{ r.replace('_',' ').title() }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <div style="display:flex;gap:10px;margin-top:4px;">
-        <button class="btn" type="submit" style="flex:1;">Add Contact</button>
-        <button type="button" class="btn btn-outline" style="flex:1;"
-                onclick="document.getElementById('contact-modal').style.display='none'">Cancel</button>
-      </div>
-    </form>
-  </div>
-</div>
-{% endblock %}
-{% block scripts %}
+<div class="card"><h3>Historical engagement timeline</h3>
+  <ul class="timeline">
+  {% for t in timeline %}<li class="k-{{ t.kind }}"><div class="when">{{ t.when|dt }}</div>
+    {% if t.link %}<a href="{{ t.link }}">{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}
+    {% if t.detail %}<div class="muted small">{{ t.detail }}</div>{% endif %}</li>
+  {% else %}<li class="muted">No history yet.</li>{% endfor %}</ul></div>
+
+{% if can('edit_accounts') %}
+<div class="modal-bg" id="contact-modal"><div class="modal">
+  <h2 id="cm-title" style="margin-top:0">Add contact</h2>
+  <form method="post" id="cm-form" action="{{ url_for('cims.contact_create', account_id=account.id) }}" class="form-grid">
+    <label class="field span2">Full name *<input name="full_name" id="cm-name" required></label>
+    <label class="field">Job title<input name="job_title" id="cm-title2"></label>
+    <label class="field">Seniority<select name="seniority" id="cm-sen"><option value="">—</option>{% for s in ['c_suite','director','manager','staff'] %}<option>{{ s }}</option>{% endfor %}</select></label>
+    <label class="field">Email<input type="email" name="email" id="cm-email"></label>
+    <label class="field">Phone<input name="phone" id="cm-phone"></label>
+    <label class="field">Buying-committee role<select name="decision_role" id="cm-role">{% for r in roles %}<option value="{{ r }}">{{ r|pretty }}</option>{% endfor %}</select></label>
+    <label class="field">Sentiment<select name="sentiment" id="cm-sent"><option>neutral</option><option>positive</option><option>negative</option></select></label>
+    <label class="field span2">Reports to<select name="reports_to_id" id="cm-rep"><option value="">— nobody (top of hierarchy) —</option>{% for c in contacts %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></label>
+    <div class="span2 row"><button class="btn" type="submit">Save</button>
+      <button type="button" class="btn btn-outline" onclick="closeContact()">Cancel</button></div>
+  </form>
+  <form method="post" id="cm-del" style="display:none;margin-top:10px"><button class="btn btn-danger sm" onclick="return confirm('Remove this contact?')">Delete contact</button></form>
+</div></div>
 <script>
-document.getElementById('contact-modal').addEventListener('click', function(e){
-  if(e.target===this) this.style.display='none';
-});
+const modal=document.getElementById('contact-modal');
+function openContact(){document.getElementById('cm-form').reset();document.getElementById('cm-title').textContent='Add contact';
+  document.getElementById('cm-form').action="{{ url_for('cims.contact_create', account_id=account.id) }}";document.getElementById('cm-del').style.display='none';modal.style.display='flex';}
+function closeContact(){modal.style.display='none';}
+function editContact(c){openContact();document.getElementById('cm-title').textContent='Edit contact';
+  const f=document.getElementById('cm-form');f.action='/cims/contacts/'+c.id+'/update';
+  cmName=(id,v)=>document.getElementById(id).value=v||'';
+  cmName('cm-name',c.full_name);cmName('cm-title2',c.job_title);cmName('cm-sen',c.seniority);cmName('cm-email',c.email);cmName('cm-phone',c.phone);
+  cmName('cm-role',c.decision_role);cmName('cm-sent',c.sentiment);cmName('cm-rep',c.reports_to_id);
+  const d=document.getElementById('cm-del');d.action='/cims/contacts/'+c.id+'/delete';d.style.display='block';}
+modal.addEventListener('click',e=>{if(e.target===modal)closeContact();});
 </script>
+{% endif %}
 {% endblock %}

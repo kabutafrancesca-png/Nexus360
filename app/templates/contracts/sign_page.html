@@ -17,19 +17,30 @@
     <h2 style="margin:0 0 4px;">{{ sig.contract_title }}</h2>
     <p style="color:var(--text-muted);margin:0 0 16px;">{{ sig.company_name }}</p>
     <p>Dear <strong>{{ sig.full_name }}</strong>,</p>
-    <p>You have been requested to sign this contract. Draw your signature below and click <strong>Submit Signature</strong>.</p>
+    {% if state == 'ready' %}
+    <details open><summary><strong>Review the agreement</strong></summary>
+      <div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:12px;margin:8px 0;font-size:.88rem">{{ version.body_html|safe if version and version.body_html else 'Please refer to the document supplied by your Infratel account manager.' }}</div></details>
+    <p class="small" style="color:var(--text-muted)">Signing order: {% for o in others %}{{ o.full_name }} ({{ o.status }}){{ ' → ' if not loop.last }}{% endfor %}</p>
     <form method="post">
+      <label style="font-size:.85rem">Type your full name *<input name="typed_name" required style="width:100%;padding:8px;margin:4px 0 10px" value=""></label>
       <canvas id="sig-canvas" width="500" height="150"></canvas>
       <input type="hidden" name="signature_data" id="signature_data">
       <div style="display:flex;gap:10px;margin-top:12px;">
         <button class="btn" type="submit" onclick="submitSig(event)">Submit Signature</button>
-        <button type="button" class="btn btn-outline" onclick="clearCanvas()">Clear</button>
-      </div>
+        <button type="button" class="btn btn-outline" onclick="clearCanvas()">Clear</button></div>
     </form>
+    <form method="post" action="{{ url_for('contracts.sign_decline', token=token) }}" style="margin-top:14px">
+      <input name="reason" placeholder="Reason for declining (optional)" style="width:100%;padding:8px">
+      <button class="btn btn-danger" style="margin-top:6px" onclick="return confirm('Decline this contract?')">Decline to sign</button></form>
+    {% elif state == 'waiting' %}<p>⏳ It is not your turn yet. You will be notified by email when earlier signatories have signed.</p>
+    {% elif state == 'done' %}<p>✅ You have already signed this contract. Thank you.</p>
+    {% elif state == 'expired' %}<p>⌛ This signing link has expired. Please ask your Infratel account manager for a new one.</p>
+    {% elif state == 'declined' %}<p>You declined this contract.</p>
+    {% else %}<p>This contract is no longer awaiting signature.</p>{% endif %}
   </div>
 </div>
 <script>
-const canvas = document.getElementById('sig-canvas');
+const canvas = document.getElementById('sig-canvas') || document.createElement('canvas');
 const ctx    = canvas.getContext('2d');
 let drawing  = false;
 canvas.addEventListener('mousedown', e => { drawing=true; ctx.beginPath(); ctx.moveTo(e.offsetX,e.offsetY); });
@@ -39,7 +50,7 @@ canvas.addEventListener('touchstart', e => { e.preventDefault(); drawing=true; c
 canvas.addEventListener('touchmove',  e => { e.preventDefault(); if(!drawing) return; const t=e.touches[0]; ctx.lineTo(t.clientX-canvas.getBoundingClientRect().left,t.clientY-canvas.getBoundingClientRect().top); ctx.stroke(); });
 canvas.addEventListener('touchend',   () => drawing=false);
 function clearCanvas() { ctx.clearRect(0,0,canvas.width,canvas.height); }
-function submitSig(e) { document.getElementById('signature_data').value = canvas.toDataURL(); }
+function submitSig(e) { const c=document.getElementById('sig-canvas'); if(c) document.getElementById('signature_data').value = c.toDataURL(); }
 </script>
 </body>
 </html>

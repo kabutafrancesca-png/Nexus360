@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><h1>{{ c.contract_number }} — version {{ v.version_no }}</h1><a class="btn btn-outline" href="{{ url_for('contracts.detail', contract_id=c.id) }}">← Contract</a></div>
+<p class="muted">{{ v.created_at|dt }} · {{ v.change_summary }}</p>
+<div class="contract-body">{{ v.body_html|safe if v.body_html else 'No text in this version.' }}</div>
+{% endblock %}

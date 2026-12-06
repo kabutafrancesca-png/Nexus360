@@ -1,62 +1,35 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ event.title or event.type.replace('_',' ').title() }}</h1>
-<div style="color:var(--text-muted);margin-bottom:20px;">
-  <a href="{{ url_for('cims.account_detail', account_id=event.account_id) }}">{{ event.company_name }}</a>
-  &bull; {{ event.event_date[:10] if event.event_date else '' }}
-  {% if event.is_qualifying %}&bull; <strong style="color:var(--cyan);">⭐ Qualifying</strong>{% endif %}
+<div class="page-head"><div><h1>{{ event.title or event.type|pretty }}</h1>
+  <span class="muted"><a href="{{ url_for('cims.account_detail', account_id=event.account_id) }}">{{ event.company_name }}</a> · {{ event.type|pretty }} · {{ event.event_date|dt }}
+  · facilitator {{ event.facilitator_name or '—' }}</span> <span class="badge {{ event.status }}">{{ event.status }}</span></div>
+  <div class="row"><a class="btn btn-outline" href="{{ url_for('journey.event_ics', event_id=event.id) }}">📅 .ics</a>
+  <a class="btn btn-outline" href="{{ url_for('journey.account_history', account_id=event.account_id) }}">All engagements</a></div></div>
+
+<div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card"><h3>Details</h3>
+    <dl class="node-panel"><dt>Opportunity</dt><dd>{% if event.opportunity_id %}<a href="{{ url_for('pipeline.opp_detail', opp_id=event.opportunity_id) }}">{{ event.opportunity_name }}</a>{% else %}—{% endif %}</dd>
+    <dt>Tour / demo type</dt><dd>{{ event.tour_type or '—' }}</dd><dt>Qualifying</dt><dd>{{ 'Yes — +%s maturity points'|format(event.maturity_impact) if event.is_qualifying else 'No' }}</dd>
+    <dt>Outcome</dt><dd>{{ event.outcome_notes or '—' }}</dd><dt>Follow-ups committed</dt><dd>{{ event.follow_up_actions or '—' }}</dd></dl>
+    <h3>Attendees</h3>
+    {% for a in attendees %}<div class="small"><strong>{{ a.full_name }}</strong> — {{ a.job_title or '' }} <span class="badge">{{ a.decision_role|pretty }}</span> <span class="muted">{{ a.seniority or '' }}</span></div>
+    {% else %}<p class="muted small">None recorded.</p>{% endfor %}</div>
+  <div class="card"><h3>💡 Next-best actions</h3>
+    {% for s in suggestions %}<div style="margin-bottom:10px"><strong>{{ s.action }}</strong><div class="muted small">{{ s.why }}</div></div>
+    {% else %}<p class="muted">No suggestions — account is well covered.</p>{% endfor %}
+    <h3 style="margin-top:16px">Automated follow-up</h3>
+    {% for t in tasks %}<div class="small">{{ t.title }} — <span class="badge {{ t.status }}">{{ t.status }}</span> due {{ t.due_at|dt }} ({{ t.sla_hours }}h SLA)</div>{% else %}<p class="muted small">No tasks.</p>{% endfor %}
+    {% if history %}<h3 style="margin-top:16px">Maturity changes</h3>
+      {% for h in history %}<div class="small">{{ h.changed_at|dt }} — {{ h.from_maturity or '—' }} → <strong>{{ h.to_maturity }}</strong> <span class="muted">{{ h.reason }}</span></div>{% endfor %}{% endif %}</div>
 </div>
 
-<div class="grid" style="grid-template-columns:1fr 1fr;">
-  <div class="card">
-    <h3 style="margin:0 0 12px;">Details</h3>
-    <table style="width:100%;font-size:.9rem;">
-      <tr><td style="color:var(--text-muted);padding:4px 0;width:40%;">Type</td><td>{{ event.type.replace('_',' ').title() }}</td></tr>
-      <tr><td style="color:var(--text-muted);padding:4px 0;">Tour / Event</td><td>{{ event.tour_type or '—' }}</td></tr>
-      <tr><td style="color:var(--text-muted);padding:4px 0;">Opportunity</td>
-          <td>{% if event.opp_name %}<span class="badge {{ event.opp_maturity }}">{{ event.opp_name }}</span>{% else %}—{% endif %}</td></tr>
-      <tr><td style="color:var(--text-muted);padding:4px 0;">Maturity impact</td><td>+{{ event.maturity_impact }} pts</td></tr>
-    </table>
-    {% if event.outcome_notes %}
-    <div style="margin-top:12px;">
-      <strong style="font-size:.85rem;">Outcome Notes</strong>
-      <p style="font-size:.88rem;color:var(--text-muted);margin:4px 0 0;">{{ event.outcome_notes }}</p>
-    </div>
-    {% endif %}
-    {% if event.follow_up_actions %}
-    <div style="margin-top:12px;">
-      <strong style="font-size:.85rem;">Follow-up Actions</strong>
-      <p style="font-size:.88rem;color:var(--text-muted);margin:4px 0 0;">{{ event.follow_up_actions }}</p>
-    </div>
-    {% endif %}
-  </div>
-
-  <div class="card">
-    <h3 style="margin:0 0 12px;">Attendees</h3>
-    {% for a in attendees %}
-    <div style="padding:6px 0;border-bottom:1px solid var(--border);">
-      <strong>{{ a.full_name }}</strong>
-      <span style="font-size:.8rem;color:var(--text-muted);margin-left:6px;">{{ a.job_title or '' }}</span>
-      <span class="badge" style="margin-left:6px;font-size:.72rem;">{{ a.decision_role.replace('_',' ') }}</span>
-    </div>
-    {% else %}<p style="color:var(--text-muted);">No attendees recorded.</p>{% endfor %}
-  </div>
-</div>
-
-{% if tasks %}
-<div class="card" style="margin-top:16px;">
-  <h3 style="margin:0 0 12px;">Generated Tasks</h3>
-  {% for t in tasks %}
-  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
-    <div>
-      <strong>{{ t.title }}</strong>
-      <div style="font-size:.82rem;color:var(--text-muted);">Due: {{ t.due_at[:16] if t.due_at else '—' }}</div>
-    </div>
-    <form method="post" action="{{ url_for('journey.task_complete', task_id=t.id) }}">
-      <button class="btn" style="padding:4px 10px;font-size:.8rem;">Mark Done</button>
-    </form>
-  </div>
-  {% endfor %}
-</div>
+{% if event.status == 'scheduled' and can('log_engagement') %}
+<div class="card"><h3>Complete this engagement</h3>
+  <form method="post" action="{{ url_for('journey.event_complete', event_id=event.id) }}" class="form-grid">
+    <div class="field span2">Who attended?{% for c in contacts %}<label style="display:flex;gap:8px"><input type="checkbox" style="width:auto" name="attendee_ids" value="{{ c.id }}">{{ c.full_name }} {{ '— ' ~ c.job_title if c.job_title }}</label>{% endfor %}</div>
+    <label class="field span2">Outcome notes<textarea name="outcome_notes"></textarea></label>
+    <label class="field span2">Follow-up actions<textarea name="follow_up_actions"></textarea></label>
+    <div class="span2 row"><button class="btn">Mark completed &amp; fire pipeline triggers</button></div></form>
+  <form method="post" action="{{ url_for('journey.event_cancel', event_id=event.id) }}" style="margin-top:8px"><button class="btn btn-danger sm">Cancel engagement</button></form></div>
 {% endif %}
 {% endblock %}

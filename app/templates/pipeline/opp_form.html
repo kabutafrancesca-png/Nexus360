@@ -9,7 +9,7 @@
     <label style="font-size:.85rem;color:var(--text-muted);">Account *
       <select name="account_id" required style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
         {% for a in accounts %}
-          <option value="{{ a.id }}" {{ 'selected' if opp and opp.account_id==a.id }}>{{ a.company_name }}</option>
+          <option value="{{ a.id }}" {{ 'selected' if (opp and opp.account_id==a.id) or (not opp and preselect==a.id) }}>{{ a.company_name }}</option>
         {% endfor %}
       </select>
     </label>
@@ -31,10 +31,7 @@
     <label style="font-size:.85rem;color:var(--text-muted);">Amount (USD)
       <input type="number" name="amount" step="0.01" value="{{ opp.amount if opp else '' }}" style="width:100%;margin-top:4px;">
     </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Win Probability (%)
-      <input type="number" name="win_probability" min="0" max="100" step="0.1"
-             value="{{ opp.win_probability if opp else '15' }}" style="width:100%;margin-top:4px;">
-    </label>
+    <div class="muted small" style="align-self:end">Win probability and maturity tier are calculated automatically from stage and engagement signals.</div>
     <label style="font-size:.85rem;color:var(--text-muted);">Expected Close Date
       <input type="date" name="expected_close" value="{{ opp.expected_close if opp else '' }}" style="width:100%;margin-top:4px;">
     </label>

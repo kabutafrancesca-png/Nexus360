@@ -1,100 +1,44 @@
 {% extends "base.html" %}
-{% block head %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>{% endblock %}
+{% macro cell(h) %}style="background:hsl({{ (h*120)|round|int }},62%,80%)"{% endmacro %}
 {% block content %}
-<h1>VSI & ABM</h1>
+<div class="page-head"><h1>Vertical Sales Indexing &amp; ABM</h1>
+  {% if can('edit_accounts') %}<form method="post" action="{{ url_for('vsi.recalculate') }}"><button class="btn btn-outline">↻ Recalculate strategic scores &amp; snapshot</button></form>{% endif %}</div>
 
-<!-- Sector heatmap -->
-<div class="card" style="margin-bottom:20px;">
-  <h3 style="margin:0 0 16px;">Revenue by Vertical (Sector Heatmap)</h3>
-  <canvas id="heatmapChart" height="120"></canvas>
+<div class="card"><div class="row between"><h3 style="margin:0">Sector Performance Heatmap</h3>
+  <div class="legend">worse <i style="background:hsl(0,62%,80%)"></i><i style="background:hsl(60,62%,80%)"></i><i style="background:hsl(120,62%,80%)"></i> better</div></div>
+  <p class="muted small">Four dimensions per vertical — Revenue, Pipeline Velocity, Churn Risk (lower is better), Expansion Potential. Colour is relative across verticals.</p>
+  <table class="heat"><thead><tr><th style="text-align:left">Vertical</th><th>Revenue</th><th>Pipeline velocity</th><th>Churn risk</th><th>Expansion potential</th></tr></thead><tbody>
+  {% for s in sectors %}<tr><td class="name">{{ s.vertical }}<div class="muted small">{{ s.accounts }} accounts</div></td>
+    <td class="cell" {{ cell(s.heat_revenue) }}>{{ money(s.revenue) }}<span class="sub">{{ s.share }}% of total</span></td>
+    <td class="cell" {{ cell(s.heat_velocity) }}>{{ money(s.velocity) }}/day<span class="sub">{{ s.open_deals }} open · ~{{ s.cycle_days }}d cycle</span></td>
+    <td class="cell" {{ cell(s.heat_churn) }}>{{ s.churn_risk }}<span class="sub">avg health {{ s.health }}</span></td>
+    <td class="cell" {{ cell(s.heat_expansion) }}>{{ money(s.expansion) }}<span class="sub">recs + white space</span></td></tr>{% endfor %}</tbody></table></div>
+
+<div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card"><h3>Revenue contribution ranking</h3>
+    <table class="table"><thead><tr><th>#</th><th>Vertical</th><th>ARR</th><th>Share</th><th>Trend</th></tr></thead><tbody>
+    {% for s in sectors %}<tr><td><strong>{{ s.rank }}</strong></td><td>{{ s.vertical }}</td><td>{{ money(s.revenue) }}</td>
+      <td><div class="row"><div class="bar" style="width:70px"><span style="width:{{ s.share }}%"></span></div>{{ s.share }}%</div></td>
+      <td>{% if s.trend=='growing' %}<span class="trend up">▲ growing {{ s.trend_delta }}%</span>{% elif s.trend=='declining' %}<span class="trend down">▼ declining {{ s.trend_delta }}%</span>
+          {% elif s.trend=='stable' %}<span class="trend flat">▬ stable</span>{% else %}<span class="muted small">no baseline yet</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="card"><h3>Revenue vs. weighted pipeline</h3><canvas id="sectorChart" height="190"></canvas></div>
 </div>
 
-<div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:20px;">
-  <!-- Vertical table -->
-  <div class="card">
-    <h3 style="margin:0 0 12px;">Vertical Rankings</h3>
-    <table class="table">
-      <thead><tr><th>#</th><th>Vertical</th><th>Accounts</th><th>ARR (USD)</th><th>Pipeline</th></tr></thead>
-      <tbody>
-      {% for i, v in enumerate(verticals) %}
-      <tr>
-        <td style="font-weight:700;color:var(--brand);">{{ i+1 }}</td>
-        <td>{{ v.vertical }}</td>
-        <td>{{ v.accounts }}</td>
-        <td>${{ "{:,.0f}".format(v.revenue or 0) }}</td>
-        <td style="color:var(--cyan);">${{ "{:,.0f}".format(v.pipeline or 0) }}</td>
-      </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-
-  <!-- Top accounts -->
-  <div class="card">
-    <h3 style="margin:0 0 12px;">Top Accounts by ARR</h3>
-    <table class="table">
-      <thead><tr><th>Account</th><th>Vertical</th><th>Tier</th><th>ARR</th><th>Health</th></tr></thead>
-      <tbody>
-      {% for a in top_accs[:10] %}
-      <tr>
-        <td><a href="{{ url_for('vsi.account_map', account_id=a.id) }}">{{ a.company_name }}</a></td>
-        <td>{{ a.vertical or '—' }}</td>
-        <td><span class="badge">{{ a.tier }}</span></td>
-        <td>${{ "{:,.0f}".format(a.contracted_revenue or 0) }}</td>
-        <td>
-          <div style="display:flex;align-items:center;gap:5px;">
-            <div style="width:50px;background:#e5e8ef;border-radius:3px;height:6px;">
-              <div style="width:{{ a.health_score }}%;background:{{ 'var(--accent)' if a.health_score < 50 else 'var(--cyan)' if a.health_score < 70 else '#2ecc71' }};height:6px;border-radius:3px;"></div>
-            </div>
-            <span style="font-size:.78rem;">{{ a.health_score }}</span>
-          </div>
-        </td>
-      </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<!-- All accounts -->
-<div class="card">
-  <h3 style="margin:0 0 12px;">All Strategic Accounts</h3>
-  <table class="table">
-    <thead><tr><th>Account</th><th>Vertical</th><th>Tier</th><th>Status</th><th>ARR</th><th>Open Deals</th><th>ABM Map</th></tr></thead>
-    <tbody>
-    {% for a in top_accs %}
-    <tr>
-      <td><strong>{{ a.company_name }}</strong></td>
-      <td>{{ a.vertical or '—' }}</td>
-      <td><span class="badge">{{ a.tier }}</span></td>
-      <td><span class="badge {{ a.status }}">{{ a.status.replace('_',' ') }}</span></td>
-      <td>${{ "{:,.0f}".format(a.contracted_revenue or 0) }}</td>
-      <td>{{ a.open_opps }}</td>
-      <td><a href="{{ url_for('vsi.account_map', account_id=a.id) }}" class="btn btn-outline" style="padding:3px 10px;font-size:.78rem;">View Map</a></td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
+<div class="card"><h3>Top accounts by strategic value</h3>
+  <p class="muted small">Score (0–100) = contracted revenue 40 + growth trajectory 20 + multi-product adoption 20 + engagement depth 20. Open an account map for the breakdown.</p>
+  <table class="table"><thead><tr><th>#</th><th>Account</th><th>Vertical</th><th>Tier</th><th>Strategic score</th><th>ARR</th><th>Health</th><th>Open deals</th><th></th></tr></thead><tbody>
+  {% for a in top_accs %}<tr><td>{{ loop.index }}</td><td><strong>{{ a.company_name }}</strong></td><td>{{ a.vertical or '—' }}</td><td><span class="badge">{{ a.tier }}</span></td>
+    <td><div class="row"><div class="bar good" style="width:70px"><span style="width:{{ a.strategic_score }}%"></span></div><strong>{{ '%.0f'|format(a.strategic_score or 0) }}</strong></div></td>
+    <td>{{ money(a.contracted_revenue) }}</td><td>{{ a.health_score }}</td><td>{{ a.open_opps }}</td>
+    <td><a class="btn btn-outline sm" href="{{ url_for('vsi.account_map', account_id=a.id) }}">Account map</a></td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}
 {% block scripts %}
 <script>
-const vData = {{ verticals | tojson }};
-new Chart(document.getElementById('heatmapChart'), {
-  type: 'bar',
-  data: {
-    labels: vData.map(v => v.vertical),
-    datasets: [
-      { label: 'ARR (USD)',      data: vData.map(v => v.revenue),  backgroundColor: '#1a2b5e', borderRadius: 4 },
-      { label: 'Pipeline (USD)', data: vData.map(v => v.pipeline), backgroundColor: '#00b4d8', borderRadius: 4 }
-    ]
-  },
-  options: {
-    plugins: { legend: { position: 'top' } },
-    scales: { y: { ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } } }
-  }
-});
+const vData = {{ sectors|tojson }};
+new Chart(document.getElementById('sectorChart'),{type:'bar',data:{labels:vData.map(v=>v.vertical),datasets:[
+ {label:'ARR (USD)',data:vData.map(v=>v.revenue),backgroundColor:'rgba(255,255,255,0.32)',borderRadius:6},
+ {label:'Weighted pipeline',data:vData.map(v=>v.pipeline),backgroundColor:'#7dd3fc',borderRadius:6}]},
+ options:{plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k'}}}}});
 </script>
 {% endblock %}

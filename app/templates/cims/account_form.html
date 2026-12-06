@@ -1,68 +1,30 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>{{ title }}</h1>
-<div class="card" style="max-width:640px;">
-  {% with messages = get_flashed_messages() %}{% if messages %}{% for m in messages %}<p class="error">{{ m }}</p>{% endfor %}{% endif %}{% endwith %}
-  <form method="post" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-    <label style="grid-column:1/-1;font-size:.85rem;color:var(--text-muted);">Company Name *
-      <input type="text" name="company_name" required value="{{ account.company_name if account else '' }}"
-             style="width:100%;margin-top:4px;">
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Vertical
-      <select name="vertical_id" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
-        <option value="">— None —</option>
-        {% for v in verticals %}
-          <option value="{{ v.id }}" {{ 'selected' if account and account.vertical_id==v.id }}>{{ v.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Tier
-      <select name="tier" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
-        {% for t in ['standard','strategic','key'] %}
-          <option value="{{ t }}" {{ 'selected' if account and account.tier==t }}>{{ t.title() }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Status
-      <select name="status" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
-        {% for s in ['active','at_risk','renewal_due','expansion_ready','churned'] %}
-          <option value="{{ s }}" {{ 'selected' if account and account.status==s }}>{{ s.replace('_',' ').title() }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Region
-      <input type="text" name="region" value="{{ account.region if account else '' }}" style="width:100%;margin-top:4px;">
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Country
-      <input type="text" name="country" value="{{ account.country if account else 'Zambia' }}" style="width:100%;margin-top:4px;">
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Website
-      <input type="url" name="website" value="{{ account.website if account else '' }}" style="width:100%;margin-top:4px;">
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Health Score (0–100)
-      <input type="number" name="health_score" min="0" max="100"
-             value="{{ account.health_score if account else 70 }}" style="width:100%;margin-top:4px;">
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Contracted Revenue (USD/yr)
-      <input type="number" name="contracted_revenue" step="0.01"
-             value="{{ account.contracted_revenue if account else '' }}" style="width:100%;margin-top:4px;">
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Annual Revenue (USD)
-      <input type="number" name="annual_revenue" step="0.01"
-             value="{{ account.annual_revenue if account else '' }}" style="width:100%;margin-top:4px;">
-    </label>
-    <label style="font-size:.85rem;color:var(--text-muted);">Account Owner
-      <select name="owner_id" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
-        <option value="">— Unassigned —</option>
-        {% for u in users %}
-          <option value="{{ u.id }}" {{ 'selected' if account and account.owner_id==u.id }}>{{ u.full_name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <div style="grid-column:1/-1;display:flex;gap:10px;margin-top:6px;">
-      <button class="btn" type="submit">{{ 'Update Account' if account else 'Create Account' }}</button>
-      <a href="{{ url_for('cims.index') }}" class="btn btn-outline">Cancel</a>
-    </div>
-  </form>
-</div>
+<div class="card" style="max-width:760px;">
+<form method="post" class="form-grid">
+  <label class="field span2">Company Name *<input type="text" name="company_name" required value="{{ account.company_name if account else '' }}"></label>
+  <label class="field">Vertical<select name="vertical_id"><option value="">— None —</option>
+    {% for v in verticals %}<option value="{{ v.id }}" {{ 'selected' if account and account.vertical_id==v.id }}>{{ v.name }}</option>{% endfor %}</select></label>
+  <label class="field">Parent account (for subsidiaries)<select name="parent_account_id"><option value="">— None —</option>
+    {% for p in parents %}<option value="{{ p.id }}" {{ 'selected' if account and account.parent_account_id==p.id }}>{{ p.company_name }}</option>{% endfor %}</select></label>
+  <label class="field">Tier<select name="tier">{% for t in ['standard','strategic','key'] %}<option value="{{ t }}" {{ 'selected' if account and account.tier==t }}>{{ t|title }}</option>{% endfor %}</select></label>
+  <label class="field">Status <span class="small">(auto-derived; choose Churned to stop tracking)</span>
+    <select name="status">{% for s in ['active','at_risk','renewal_due','expansion_ready','churned'] %}<option value="{{ s }}" {{ 'selected' if account and account.status==s }}>{{ s|pretty }}</option>{% endfor %}</select></label>
+  <label class="field">Region<input type="text" name="region" value="{{ account.region if account and account.region else '' }}"></label>
+  <label class="field">Country<input type="text" name="country" value="{{ account.country if account else 'Zambia' }}"></label>
+  <label class="field">Website<input type="url" name="website" value="{{ account.website if account and account.website else '' }}"></label>
+  {% if can('view_pricing') %}
+  <label class="field">Contracted revenue (USD/yr)<input type="number" step="0.01" name="contracted_revenue" value="{{ account.contracted_revenue if account else '' }}"></label>
+  <label class="field">Customer annual revenue (USD)<input type="number" step="0.01" name="annual_revenue" value="{{ account.annual_revenue if account and account.annual_revenue else '' }}"></label>
+  {% endif %}
+  <label class="field">Account manager<select name="owner_id"><option value="">— Unassigned —</option>
+    {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if account and account.owner_id==u.id }}>{{ u.full_name }}</option>{% endfor %}</select></label>
+  {% if can('approve_discount') %}
+  <label class="field">Data classification<select name="data_class">
+    {% for c in data_classes %}<option value="{{ c }}" {{ 'selected' if account and account.data_class==c }}>{{ c|pretty }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <div class="span2 row"><button class="btn" type="submit">{{ 'Update Account' if account else 'Create Account' }}</button>
+    <a href="{{ url_for('cims.index') }}" class="btn btn-outline">Cancel</a></div>
+</form></div>
 {% endblock %}

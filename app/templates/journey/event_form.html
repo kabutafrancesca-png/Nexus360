@@ -1,131 +1,44 @@
 {% extends "base.html" %}
-{% block head %}
-<script>
-async function loadAccountData(accountId) {
-  if (!accountId) return;
-  const [opps, contacts] = await Promise.all([
-    fetch(`/journey/api/account/${accountId}/opportunities`).then(r=>r.json()),
-    fetch(`/journey/api/account/${accountId}/contacts`).then(r=>r.json())
-  ]);
-  // Populate opportunities
-  const oppSel = document.getElementById('opportunity_id');
-  oppSel.innerHTML = '<option value="">— None —</option>';
-  (opps.data||[]).forEach(o => {
-    const opt = document.createElement('option');
-    opt.value = o.id; opt.textContent = `${o.name} (${o.maturity})`;
-    oppSel.appendChild(opt);
-  });
-  // Populate attendees
-  const attDiv = document.getElementById('attendees-list');
-  attDiv.innerHTML = '';
-  (contacts.data||[]).forEach(c => {
-    attDiv.innerHTML += `<label style="display:flex;gap:8px;align-items:center;padding:4px 0;">
-      <input type="checkbox" name="attendee_ids" value="${c.id}">
-      <span>${c.full_name}${c.job_title ? ' — '+c.job_title : ''}</span></label>`;
-  });
-}
-</script>
-{% endblock %}
 {% block content %}
-<h1>Log Engagement</h1>
-<div class="card" style="max-width:640px;">
-  <form method="post" style="display:flex;flex-direction:column;gap:14px;">
-
-    <label style="font-size:.85rem;color:var(--text-muted);">Account *
-      <select name="account_id" required id="account_id"
-              onchange="loadAccountData(this.value)"
-              style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
-        <option value="">— Select account —</option>
-        {% for a in accounts %}
-          <option value="{{ a.id }}" {{ 'selected' if a.id==selected_account }}>{{ a.company_name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-
-    <label style="font-size:.85rem;color:var(--text-muted);">Related Opportunity
-      <select name="opportunity_id" id="opportunity_id"
-              style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
-        <option value="">— None —</option>
-        {% for o in opps %}
-          <option value="{{ o.id }}">{{ o.name }} ({{ o.maturity }})</option>
-        {% endfor %}
-      </select>
-    </label>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-      <label style="font-size:.85rem;color:var(--text-muted);">Engagement Type *
-        <select name="type" required style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;">
-          {% for t in ['dc_tour','solution_demo','event','meeting','call','email','executive_briefing'] %}
-            <option value="{{ t }}">{{ t.replace('_',' ').title() }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label style="font-size:.85rem;color:var(--text-muted);">Date *
-        <input type="datetime-local" name="event_date" required style="width:100%;margin-top:4px;">
-      </label>
-    </div>
-
-    <label style="font-size:.85rem;color:var(--text-muted);">Title / Subject
-      <input type="text" name="title" placeholder="e.g. Data Centre Tour — Acme Mining"
-             style="width:100%;margin-top:4px;">
-    </label>
-
-    <label style="font-size:.85rem;color:var(--text-muted);">Tour / Event Type (if applicable)
-      <input type="text" name="tour_type" placeholder="e.g. Data Centre Tour, DR Demo"
-             style="width:100%;margin-top:4px;">
-    </label>
-
-    <label style="font-size:.85rem;color:var(--text-muted);">Outcome Notes
-      <textarea name="outcome_notes" rows="3"
-                style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;"></textarea>
-    </label>
-
-    <label style="font-size:.85rem;color:var(--text-muted);">Follow-up Actions
-      <textarea name="follow_up_actions" rows="2"
-                style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:6px;"></textarea>
-    </label>
-
-    <!-- Qualifying toggle -->
-    <div style="background:var(--bg);border-radius:8px;padding:14px;">
-      <label style="display:flex;gap:10px;align-items:center;cursor:pointer;">
-        <input type="checkbox" name="is_qualifying" id="is_qualifying"
-               onchange="document.getElementById('impact-row').style.display=this.checked?'block':'none'"
-               style="width:18px;height:18px;">
-        <span style="font-weight:600;">⭐ This is a qualifying engagement</span>
-      </label>
-      <p style="font-size:.82rem;color:var(--text-muted);margin:6px 0 0 28px;">
-        Triggers automatic maturity bump on the linked opportunity + creates follow-up task + notifies manager.
-      </p>
-      <div id="impact-row" style="display:none;margin-top:12px;">
-        <label style="font-size:.85rem;color:var(--text-muted);">Maturity impact (points to add, e.g. 10–20)
-          <input type="number" name="maturity_impact" value="15" min="0" max="50"
-                 style="width:120px;margin-top:4px;">
-        </label>
-      </div>
-    </div>
-
-    <!-- Attendees -->
-    <div>
-      <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:6px;">Attendees (select account first)</div>
-      <div id="attendees-list" style="max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:8px;">
-        {% for c in contacts %}
-        <label style="display:flex;gap:8px;align-items:center;padding:4px 0;">
-          <input type="checkbox" name="attendee_ids" value="{{ c.id }}">
-          <span>{{ c.full_name }}{% if c.job_title %} — {{ c.job_title }}{% endif %}</span>
-        </label>
-        {% else %}
-        <span style="color:var(--text-muted);font-size:.85rem;">Select an account to see contacts.</span>
-        {% endfor %}
-      </div>
-    </div>
-
-    <div style="display:flex;gap:10px;">
-      <button class="btn" type="submit">Log Engagement</button>
-      <a href="{{ url_for('journey.index') }}" class="btn btn-outline">Cancel</a>
-    </div>
-  </form>
-</div>
-{% if selected_account %}
-<script>loadAccountData('{{ selected_account }}');</script>
-{% endif %}
+<h1>Log or schedule an engagement</h1>
+<p class="muted">Date in the future → saved as <strong>scheduled</strong> (calendar entry + outcome prompt). Date now/past → logged as <strong>completed</strong> and the pipeline triggers fire for qualifying types.</p>
+<div class="card" style="max-width:820px;"><form method="post" class="form-grid">
+  <label class="field span2">Account *<select name="account_id" required id="account_id" onchange="loadAccountData(this.value)">
+    <option value="">— Select account —</option>{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if a.id==selected_account }}>{{ a.company_name }}</option>{% endfor %}</select></label>
+  <label class="field">Related opportunity<select name="opportunity_id" id="opportunity_id"><option value="">— None —</option>
+    {% for o in opps %}<option value="{{ o.id }}">{{ o.name }} ({{ o.maturity }})</option>{% endfor %}</select></label>
+  <label class="field">Engagement type *<select name="type" id="type" required onchange="applyDefaults()">
+    {% for t,l in labels.items() %}<option value="{{ t }}">{{ l }}</option>{% endfor %}</select></label>
+  <label class="field">Date &amp; time *<input type="datetime-local" name="event_date" required value="{{ now }}"></label>
+  <label class="field">Facilitating account manager<select name="facilitator_id"><option value="">— me —</option>
+    {% for u in users %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}</select></label>
+  <label class="field span2">Title<input name="title" placeholder="e.g. Board visit — Lusaka data centre tour"></label>
+  <label class="field">Tour / demo type<input name="tour_type" placeholder="Data Centre Tour, DR Demo…"></label>
+  <label class="field">Follow-up SLA (hours)<input type="number" name="sla_hours" id="sla_hours" min="1" max="720"></label>
+  <label class="field">Maturity impact (points)<input type="number" name="maturity_impact" id="impact" min="0" max="60"></label>
+  <label class="field"><span>Qualifying engagement?</span><span><input type="hidden" name="is_qualifying_set" value="1">
+    <input type="checkbox" name="is_qualifying" id="qual" style="width:auto"> Triggers maturity bump, task &amp; manager alert</span></label>
+  <div class="field span2">Attendees (decision-maker seniority is taken from the contact record)
+    <div id="attendees-list">{% for c in contacts %}<label style="display:flex;gap:8px"><input type="checkbox" style="width:auto" name="attendee_ids" value="{{ c.id }}">{{ c.full_name }}{% if c.job_title %} — {{ c.job_title }}{% endif %}</label>{% endfor %}
+      {% if not contacts %}<span class="muted small">Select an account to list its contacts.</span>{% endif %}</div></div>
+  <label class="field span2">Outcome notes<textarea name="outcome_notes"></textarea></label>
+  <label class="field span2">Follow-up actions committed<textarea name="follow_up_actions"></textarea></label>
+  <div class="span2 row"><button class="btn" type="submit">Save engagement</button><a href="{{ url_for('journey.index') }}" class="btn btn-outline">Cancel</a></div>
+</form></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const DEF = {{ defaults|tojson }};
+function applyDefaults(){const d=DEF[document.getElementById('type').value]; if(!d)return;
+  document.getElementById('qual').checked=d[0]; document.getElementById('impact').value=d[1]; document.getElementById('sla_hours').value=d[2];}
+async function loadAccountData(id){ if(!id)return;
+  const [o,c]=await Promise.all([fetch(`/journey/api/account/${id}/opportunities`).then(r=>r.json()),fetch(`/journey/api/account/${id}/contacts`).then(r=>r.json())]);
+  const sel=document.getElementById('opportunity_id'); sel.innerHTML='<option value="">— None —</option>';
+  (o.data||[]).forEach(x=>{const op=document.createElement('option');op.value=x.id;op.textContent=`${x.name} (${x.maturity})`;sel.appendChild(op);});
+  const box=document.getElementById('attendees-list'); box.innerHTML='';
+  (c.data||[]).forEach(x=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:8px';
+    const i=document.createElement('input');i.type='checkbox';i.name='attendee_ids';i.value=x.id;i.style.width='auto';
+    l.appendChild(i);l.appendChild(document.createTextNode(x.full_name+(x.job_title?' — '+x.job_title:'')));box.appendChild(l);});}
+applyDefaults();
+</script>
 {% endblock %}

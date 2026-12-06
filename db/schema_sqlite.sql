@@ -162,7 +162,7 @@ CREATE TABLE IF NOT EXISTS opportunities (
   maturity_score   INTEGER NOT NULL DEFAULT 10,
   win_probability  REAL NOT NULL DEFAULT 10,
   amount           REAL NOT NULL DEFAULT 0,
-  weighted_amount  REAL NOT NULL DEFAULT 0,  -- app writes: amount * win_probability / 100
+  weighted_amount  REAL GENERATED ALWAYS AS (ROUND(amount * win_probability / 100.0, 2)) STORED,
   expected_close   TEXT,
   owner_id         TEXT REFERENCES users(id),
   lost_reason      TEXT,
@@ -205,6 +205,9 @@ CREATE TABLE IF NOT EXISTS engagement_events (
   follow_up_actions TEXT,
   is_qualifying   INTEGER NOT NULL DEFAULT 0,
   maturity_impact INTEGER NOT NULL DEFAULT 0,
+  status          TEXT NOT NULL DEFAULT 'completed'
+                    CHECK (status IN ('scheduled','completed','cancelled')),
+  completed_at    TEXT,
   created_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_events_account ON engagement_events(account_id, event_date);
@@ -275,7 +278,10 @@ CREATE TABLE IF NOT EXISTS recommendations (
   product_id     INTEGER NOT NULL REFERENCES products(id),
   probability    REAL NOT NULL,
   revenue_impact REAL NOT NULL DEFAULT 0,
-  priority_score REAL NOT NULL DEFAULT 0,  -- app writes: probability * revenue_impact / 100
+  priority_score REAL GENERATED ALWAYS AS (ROUND(probability * revenue_impact / 100.0, 2)) STORED,
+  confidence     REAL NOT NULL DEFAULT 50,      -- 0-100 model confidence (evidence strength)
+  opportunity_id TEXT REFERENCES opportunities(id),  -- set when converted (cross-sell ROI tracking)
+  rule_key       TEXT,
   signals        TEXT NOT NULL DEFAULT '[]',  -- JSON array string
   status         TEXT NOT NULL DEFAULT 'suggested'
                    CHECK (status IN ('suggested','accepted','dismissed','converted')),
@@ -317,6 +323,11 @@ CREATE TABLE IF NOT EXISTS contracts (
   pdf_path        TEXT,
   erp_ref         TEXT,
   auto_renew      INTEGER NOT NULL DEFAULT 0,
+  sla_terms       TEXT,                          -- SLA commitments (uptime, response, credits)
+  discount_pct    REAL,                          -- commercially sensitive (field-level RBAC)
+  discount_approved INTEGER NOT NULL DEFAULT 0,
+  pdf_filename    TEXT,
+  renewed_from_id TEXT REFERENCES contracts(id), -- renewal chain
   owner_id        TEXT REFERENCES users(id),
   created_at      TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
@@ -348,7 +359,10 @@ CREATE TABLE IF NOT EXISTS contract_signatories (
                  CHECK (status IN ('pending','signed','declined','expired')),
   sign_token   TEXT UNIQUE,
   signed_at    TEXT,
-  signature_data TEXT
+  signature_data TEXT,
+  expires_at   TEXT,
+  decline_reason TEXT,
+  notified_at  TEXT
 );
 
 CREATE TABLE IF NOT EXISTS renewal_alerts (
@@ -431,3 +445,39 @@ FROM contracts c
 JOIN accounts a ON a.id = c.account_id
 WHERE c.status = 'active'
   AND julianday(c.expiry_date) <= julianday('now') + 180;
+
+-- =====================================================================
+-- PROPOSAL ALIGNMENT ADDITIONS
+-- =====================================================================
+ALTER TABLE accounts ADD COLUMN score_detail TEXT NOT NULL DEFAULT '{}';   -- JSON: health + strategic score breakdown
+ALTER TABLE tasks    ADD COLUMN kind TEXT NOT NULL DEFAULT 'manual';       -- manual | engagement | renewal | system
+
+CREATE TABLE IF NOT EXISTS message_templates (      -- standard client communications library
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  name      TEXT UNIQUE NOT NULL,
+  channel   TEXT NOT NULL CHECK (channel IN ('email','sms')),
+  subject   TEXT,
+  body      TEXT NOT NULL,
+  is_active INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS retention_policies (     -- configurable data retention
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity_type  TEXT UNIQUE NOT NULL,
+  retain_days  INTEGER NOT NULL CHECK (retain_days >= 30),
+  is_enabled   INTEGER NOT NULL DEFAULT 0,
+  last_run_at  TEXT,
+  last_purged  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS app_settings (           -- tunables + job bookkeeping
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- audit trail is append-only: reject UPDATE / DELETE at the database level
+CREATE TRIGGER IF NOT EXISTS trg_audit_no_update BEFORE UPDATE ON audit_logs
+BEGIN SELECT RAISE(ABORT, 'audit_logs is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS trg_audit_no_delete BEFORE DELETE ON audit_logs
+BEGIN SELECT RAISE(ABORT, 'audit_logs is append-only'); END;

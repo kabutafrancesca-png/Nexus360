@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><h1>Edit {{ c.contract_number }}</h1><a class="btn btn-outline" href="{{ url_for('contracts.detail', contract_id=c.id) }}">Cancel</a></div>
+<div class="card"><form method="post" class="form-grid">
+  <label class="field span2">Title<input name="title" value="{{ c.title }}"></label>
+  <label class="field">Effective<input type="date" name="effective_date" value="{{ c.effective_date|d if c.effective_date }}"></label>
+  <label class="field">Expiry<input type="date" name="expiry_date" value="{{ c.expiry_date|d if c.expiry_date }}"></label>
+  {% if can('view_pricing') %}<label class="field">Annual value<input type="number" step="0.01" name="annual_value" value="{{ c.annual_value or '' }}"></label>
+  <label class="field">Discount % (changing it resets approval)<input type="number" step="0.01" name="discount_pct" value="{{ c.discount_pct or '' }}"></label>{% endif %}
+  <label class="field">Currency<input name="currency" value="{{ c.currency or 'USD' }}"></label>
+  <label class="field"><span>Auto-renew</span><span><input type="checkbox" name="auto_renew" style="width:auto" {{ 'checked' if c.auto_renew }}> renew automatically</span></label>
+  <label class="field span2">SLA commitments<textarea name="sla_terms">{{ c.sla_terms or '' }}</textarea></label>
+  <label class="field span2">Contract body (HTML) — saving a change creates a new version<textarea name="body_html" style="min-height:340px;font-family:monospace;font-size:.82rem">{{ version.body_html if version and version.body_html else '' }}</textarea></label>
+  <label class="field span2">Change summary<input name="change_summary" placeholder="What changed and why?"></label>
+  <div class="span2 row"><button class="btn">Save</button></div></form>
+  {% if c.template_id %}<form method="post" action="{{ url_for('contracts.regenerate', contract_id=c.id) }}" style="margin-top:12px"><button class="btn btn-outline sm" onclick="return confirm('Replace the body with a fresh render of the template?')">↻ Regenerate from template (re-pull CIMS data)</button></form>{% endif %}</div>
+{% endblock %}

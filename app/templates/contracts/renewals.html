@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% macro table(rows, show_days=True) %}
+<table class="table"><thead><tr><th>Contract</th><th>Account</th><th>Expiry</th>{% if show_days %}<th>Days left</th>{% endif %}<th>ACV</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{{ url_for('contracts.detail', contract_id=r.id) }}">{{ r.contract_number }}</a> <span class="muted small">{{ r.title }}</span></td><td>{{ r.company_name }}</td><td>{{ r.expiry_date|d }}</td>
+  {% if show_days %}<td><strong class="{{ 'trend down' if r.days_left is defined and r.days_left <= 30 }}">{{ r.days_left }}</strong></td>{% endif %}<td>{{ money(r.annual_value) }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">None.</td></tr>{% endfor %}</tbody></table>
+{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>Renewal health dashboard</h1><a class="btn btn-outline" href="{{ url_for('contracts.index') }}">Repository</a></div>
+<div class="kpis">
+  <div class="card kpi"><div class="label">Due (≤180 days)</div><div class="value">{{ b.due|length }}</div></div>
+  <div class="card kpi {{ 'alert' if b.at_risk }}"><div class="label">At risk</div><div class="value">{{ b.at_risk|length }}</div><div class="sub">≤30 days or at-risk account, no renewal started</div></div>
+  <div class="card kpi"><div class="label">In active renegotiation</div><div class="value">{{ b.renegotiation|length }}</div></div>
+  <div class="card kpi"><div class="label">Successfully renewed</div><div class="value">{{ b.renewed|length }}</div></div></div>
+<div class="card" style="border-left:4px solid var(--accent)"><h3>At risk</h3>{{ table(b.at_risk) }}</div>
+<div class="card"><h3>In active renegotiation</h3>{{ table(b.renegotiation) }}</div>
+<div class="card"><h3>Due for renewal</h3>{{ table(b.due) }}</div>
+<div class="card"><h3>Renewed</h3>{{ table(b.renewed, False) }}</div>
+{% endblock %}

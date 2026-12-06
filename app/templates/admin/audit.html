@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Audit trail</h1><p class="muted small">Append-only: database triggers reject any UPDATE or DELETE. {{ total }} record(s).</p></div>
+  <a class="btn btn-outline" href="{{ url_for('admin.audit_log', format='csv', **q) }}">⬇ Export CSV</a></div>
+<form class="toolbar" method="get">
+  <label class="field">User<input name="user" value="{{ q.get('user','') }}"></label>
+  <label class="field">Action<select name="action"><option value="">All</option>{% for a in actions %}<option {{ 'selected' if a==q.get('action') }}>{{ a }}</option>{% endfor %}</select></label>
+  <label class="field">Entity<select name="entity_type"><option value="">All</option>{% for e in entities %}<option {{ 'selected' if e==q.get('entity_type') }}>{{ e }}</option>{% endfor %}</select></label>
+  <label class="field">Record id<input name="entity_id" value="{{ q.get('entity_id','') }}"></label>
+  <label class="field">From<input type="date" name="from" value="{{ q.get('from','') }}"></label><label class="field">To<input type="date" name="to" value="{{ q.get('to','') }}"></label>
+  <button class="btn">Filter</button><a class="btn btn-outline" href="{{ url_for('admin.audit_log') }}">Clear</a></form>
+<div class="card flat"><table class="table"><thead><tr><th>Timestamp (UTC)</th><th>User</th><th>Action</th><th>Entity</th><th>Change delta</th><th>IP</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="small">{{ r.created_at|dt }}</td><td>{{ r.user_name or 'system' }}<div class="muted small">{{ r.user_role or '' }}</div></td>
+  <td><span class="badge {{ 'success' if r.action=='create' else 'in_review' if r.action=='update' else 'declined' if r.action=='delete' else 'neutral' }}">{{ r.action }}</span></td>
+  <td>{{ r.entity_type }}<div class="code small">{{ (r.entity_id or '')[:8] }}</div></td>
+  <td class="small">{% if r.delta %}{% for k, v in r.delta.items() %}<div><strong>{{ k }}</strong>: {% if v is sequence and v is not string and v is not mapping and v|length == 2 %}<span class="muted">{{ v[0] }}</span> → {{ v[1] }}{% else %}{{ v }}{% endif %}</div>{% endfor %}{% else %}—{% endif %}</td>
+  <td class="small">{{ r.ip_address or '' }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No records.</td></tr>{% endfor %}</tbody></table></div>
+<div class="row" style="margin-top:12px">{% if page>1 %}<a class="btn btn-outline sm" href="{{ url_for('admin.audit_log', page=page-1, **q) }}">← Newer</a>{% endif %}
+  <span class="muted small">Page {{ page }} / {{ pages }}</span>{% if page<pages %}<a class="btn btn-outline sm" href="{{ url_for('admin.audit_log', page=page+1, **q) }}">Older →</a>{% endif %}</div>
+{% endblock %}

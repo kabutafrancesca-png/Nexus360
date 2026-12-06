@@ -7,15 +7,6 @@
   </button>
 </div>
 
-{% with messages = get_flashed_messages() %}
-  {% if messages %}
-    {% for m in messages %}
-      <div class="card" style="background:#d4f4dd; border-color:#a3d9b1; padding:10px 16px; margin-bottom:12px;">
-        ✓ {{ m }}
-      </div>
-    {% endfor %}
-  {% endif %}
-{% endwith %}
 
 <!-- User table -->
 <div class="card" style="padding:0; overflow:hidden;">

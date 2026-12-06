@@ -38,3 +38,6 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
+
+# stray git backup folder
+_.git/

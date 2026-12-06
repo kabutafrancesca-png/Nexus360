@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Data retention policies</h1>
+<p class="muted">Configure how long operational records are kept. Enabled policies are applied by the scheduled jobs. The audit trail is excluded — it is immutable by design. Customer, contract and pipeline records are never auto-deleted.</p>
+<div class="card"><form method="post"><table class="table"><thead><tr><th>Record type</th><th>Keep for (days)</th><th>Enforced</th><th>Last run</th><th>Last purged</th></tr></thead><tbody>
+{% for p in policies %}<tr><td><strong>{{ p.entity_type|pretty }}</strong></td><td><input class="inline-input" style="width:100px" type="number" min="30" name="days_{{ p.id }}" value="{{ p.retain_days }}"></td>
+  <td><input type="checkbox" name="enabled_{{ p.id }}" {{ 'checked' if p.is_enabled }}></td><td class="small">{{ p.last_run_at|dt }}</td><td>{{ p.last_purged }}</td></tr>{% endfor %}</tbody></table>
+  <button class="btn" style="margin-top:12px">Save policies</button></form></div>
+{% endblock %}

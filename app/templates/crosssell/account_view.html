@@ -1,142 +1,37 @@
 {% extends "base.html" %}
-{% block head %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-{% endblock %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
-  <div>
-    <h1 style="margin:0;">{{ account.company_name }}</h1>
-    <span style="color:var(--text-muted);">{{ account.vertical_name or '' }} &bull; Cross-Sell View</span>
-  </div>
-  <div style="display:flex;gap:8px;">
-    <form method="post" action="{{ url_for('crosssell.run_engine', account_id=account.id) }}">
-      <button class="btn btn-outline">⚡ Run Engine</button>
-    </form>
-    <a href="{{ url_for('cims.account_detail', account_id=account.id) }}" class="btn btn-outline">SCV</a>
-    <a href="{{ url_for('crosssell.index') }}" class="btn btn-outline">← All Recs</a>
-  </div>
+<div class="page-head"><div><h1>{{ account.company_name }} — cross-sell</h1><span class="muted">{{ account.vertical_name or '' }} · {{ account.tier }}</span></div>
+  <div class="row">{% if can('run_crosssell') %}<form method="post" action="{{ url_for('crosssell.run_engine', account_id=account.id) }}"><button class="btn btn-outline">⚡ Run engine</button></form>{% endif %}
+  <a href="{{ url_for('cims.account_detail', account_id=account.id) }}" class="btn btn-outline">SCV</a><a href="{{ url_for('crosssell.index') }}" class="btn btn-outline">← All</a></div></div>
+
+<div class="grid" style="grid-template-columns:1fr 2fr">
+  <div class="card"><h3>Current services</h3>{% for s in services %}<div class="row between small"><span>{{ s.product_name }}</span><span class="muted">{{ money(s.monthly_value) }}/mo</span></div>{% else %}<p class="muted">None.</p>{% endfor %}</div>
+  <div class="card"><h3>Service usage analytics</h3>
+    <table class="table"><thead><tr><th>Service · metric</th><th>Latest</th><th>Utilisation</th><th>Trend</th><th>Status</th></tr></thead><tbody>
+    {% for u in usage %}<tr><td>{{ u.product }} · <span class="muted">{{ u.metric }}</span></td><td>{{ '%g'|format(u.value) }}{{ ' / %g'|format(u.capacity) if u.capacity }}</td>
+      <td>{% if u.util is not none %}<div class="bar {{ 'bad' if u.util>=80 else 'warn' if u.util>=65 else 'good' }}" style="width:80px"><span style="width:{{ [u.util,100]|min }}%"></span></div> {{ u.util }}%{% else %}—{% endif %}</td>
+      <td><svg width="70" height="22" viewBox="0 0 70 22"><polyline fill="none" stroke="#00b4d8" stroke-width="2" points="{% set mx = (u.series|max) or 1 %}{% for v in u.series %}{{ (loop.index0 * 70 / ([u.series|length - 1, 1]|max))|round(1) }},{{ (20 - (v / mx) * 18)|round(1) }} {% endfor %}"/></svg> {{ u.trend }}</td>
+      <td>{% if u.status=='threshold' %}<span class="badge at_risk">at threshold</span>{% elif u.status=='approaching' %}<span class="badge gold">approaching</span>{% else %}<span class="badge active">ok</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No usage data ingested yet.</td></tr>{% endfor %}</tbody></table>
+    {% if can('record_usage') %}<form method="post" action="{{ url_for('crosssell.usage_record', account_id=account.id) }}" class="row" style="margin-top:12px">
+      <select name="product_id" class="inline-input" style="width:170px">{% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+      <input class="inline-input" name="metric_name" placeholder="rack_utilization_pct" style="width:170px" required>
+      <input class="inline-input" name="value" type="number" step="any" placeholder="value" style="width:90px" required>
+      <input class="inline-input" name="capacity" type="number" step="any" placeholder="capacity" style="width:90px"><button class="btn sm">Record reading</button></form>
+      <p class="muted small">Metrics ending in <span class="code">_pct</span> are read as percentages. Systems can also push readings to <span class="code">POST /api/v1/usage</span>.</p>{% endif %}</div>
 </div>
 
-{% with messages = get_flashed_messages() %}
-  {% if messages %}{% for m in messages %}<div class="card" style="background:#d4f4dd;padding:10px 16px;margin-bottom:12px;">✓ {{ m }}</div>{% endfor %}{% endif %}
-{% endwith %}
-
-<div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
-  <!-- Current services -->
-  <div class="card">
-    <h3 style="margin:0 0 12px;">Current Services</h3>
-    {% for s in services %}
-    <div style="padding:6px 0;border-bottom:1px solid var(--border);">
-      <strong>{{ s.product_name }}</strong>
-      <span style="font-size:.8rem;color:var(--text-muted);margin-left:6px;">{{ s.category }}</span>
-      <div style="font-size:.82rem;">${{ "{:,.0f}".format(s.monthly_value or 0) }}/mo</div>
-    </div>
-    {% else %}<p style="color:var(--text-muted);">No active services.</p>{% endfor %}
-  </div>
-
-  <!-- Usage chart -->
-  <div class="card">
-    <h3 style="margin:0 0 12px;">Usage Metrics</h3>
-    {% if usage %}
-    <canvas id="usageChart" height="180"></canvas>
-    {% else %}
-    <p style="color:var(--text-muted);">No usage data recorded.</p>
-    {% endif %}
-  </div>
+<div class="card"><h3>Recommendations</h3>
+{% for r in recs %}
+<div class="card tight" style="{{ 'border-left:4px solid var(--cyan)' if r.status=='suggested' }}">
+  <div class="row between"><div><strong style="font-size:1.05rem">{{ r.product_name }}</strong> <span class="badge {{ r.status }}">{{ r.status }}</span></div>
+    <div><strong>{{ r.probability|round|int }}%</strong> adoption probability · confidence {{ r.confidence|round|int }}% · impact {{ money(r.revenue_impact) }} · priority {{ money(r.priority_score) }}</div></div>
+  <div class="small muted" style="margin:6px 0">{% for s in r.signals|fromjson %}<div>• {{ s }}</div>{% endfor %}</div>
+  {% if r.status in ['suggested','accepted'] and can('run_crosssell') %}<div class="row">
+    <form method="post" action="{{ url_for('crosssell.rec_convert', rec_id=r.id) }}"><button class="btn sm">→ Create opportunity</button></form>
+    {% if r.status=='suggested' %}<form method="post" action="{{ url_for('crosssell.rec_accept', rec_id=r.id) }}"><button class="btn btn-outline sm">✓ Accept</button></form>{% endif %}
+    <form method="post" action="{{ url_for('crosssell.rec_dismiss', rec_id=r.id) }}"><button class="btn btn-danger sm">✕ Dismiss</button></form></div>{% endif %}
+  {% if r.opportunity_id %}<a class="small" href="{{ url_for('pipeline.opp_detail', opp_id=r.opportunity_id) }}">View opportunity →</a>{% endif %}
 </div>
-
-<!-- Recommendations -->
-<div class="card">
-  <h3 style="margin:0 0 14px;">Recommendations</h3>
-  {% set suggested = recs | selectattr('status','equalto','suggested') | list %}
-  {% set others    = recs | rejectattr('status','equalto','suggested') | list %}
-
-  {% if suggested %}
-  <div style="margin-bottom:16px;">
-    {% for r in suggested %}
-    <div style="background:var(--bg);border-radius:8px;padding:14px;margin-bottom:10px;
-                border-left:4px solid var(--cyan);">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-        <div>
-          <strong style="font-size:1rem;">{{ r.product_name }}</strong>
-          <span style="font-size:.8rem;color:var(--text-muted);margin-left:8px;">{{ r.category }}</span>
-          <div style="margin-top:6px;font-size:.82rem;color:var(--text-muted);">
-            {% for s in (r.signals | fromjson if r.signals is string else r.signals) %}
-              <span style="background:#e5e8ef;border-radius:4px;padding:2px 7px;margin-right:4px;display:inline-block;margin-bottom:3px;">{{ s }}</span>
-            {% endfor %}
-          </div>
-        </div>
-        <div style="text-align:right;min-width:120px;">
-          <div style="font-size:1.3rem;font-weight:700;color:var(--brand);">{{ r.probability }}%</div>
-          <div style="font-size:.78rem;color:var(--text-muted);">probability</div>
-          <div style="font-size:.88rem;font-weight:600;color:var(--cyan);">${{ "{:,.0f}".format(r.revenue_impact or 0) }}</div>
-          <div style="font-size:.75rem;color:var(--text-muted);">potential revenue</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:12px;">
-        <form method="post" action="{{ url_for('crosssell.rec_convert', rec_id=r.id) }}" style="flex:1;">
-          <button class="btn" style="width:100%;">→ Create Opportunity</button>
-        </form>
-        <form method="post" action="{{ url_for('crosssell.rec_accept', rec_id=r.id) }}" style="flex:1;">
-          <button class="btn btn-outline" style="width:100%;">✓ Accept</button>
-        </form>
-        <form method="post" action="{{ url_for('crosssell.rec_dismiss', rec_id=r.id) }}" style="flex:1;">
-          <button class="btn btn-danger" style="width:100%;">✕ Dismiss</button>
-        </form>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <p style="color:var(--text-muted);">No active recommendations. Click "Run Engine" to generate.</p>
-  {% endif %}
-
-  {% if others %}
-  <details style="margin-top:8px;">
-    <summary style="cursor:pointer;font-size:.85rem;color:var(--text-muted);">
-      Past recommendations ({{ others|length }})
-    </summary>
-    <table class="table" style="margin-top:8px;">
-      <thead><tr><th>Product</th><th>Status</th><th>Actioned</th></tr></thead>
-      <tbody>
-      {% for r in others %}
-      <tr>
-        <td>{{ r.product_name }}</td>
-        <td><span class="badge {{ 'active' if r.status=='converted' else 'at_risk' if r.status=='dismissed' else '' }}">{{ r.status }}</span></td>
-        <td style="font-size:.82rem;">{{ r.actioned_at[:10] if r.actioned_at else '—' }}</td>
-      </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </details>
-  {% endif %}
-</div>
-{% endblock %}
-{% block scripts %}
-<script>
-const usageData = {{ usage | tojson }};
-if (usageData.length) {
-  // Show latest metric per product+metric combo
-  const seen = {};
-  const labels = [], values = [];
-  usageData.forEach(u => {
-    const key = u.product_name + '::' + u.metric_name;
-    if (!seen[key]) {
-      seen[key] = true;
-      labels.push(u.product_name + '\n' + u.metric_name.replace(/_/g,' '));
-      values.push(u.value);
-    }
-  });
-  new Chart(document.getElementById('usageChart'), {
-    type: 'bar',
-    data: {
-      labels,
-      datasets:[{ label:'Value', data:values,
-                  backgroundColor:'#1a2b5e', borderRadius:4 }]
-    },
-    options:{ plugins:{ legend:{display:false} },
-              scales:{ y:{ beginAtZero:true } } }
-  });
-}
-</script>
+{% else %}<p class="muted">No recommendations yet — run the engine.</p>{% endfor %}</div>
 {% endblock %}

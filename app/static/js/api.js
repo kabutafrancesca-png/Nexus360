@@ -5,7 +5,11 @@ async function api(url, { method = 'GET', body } = {}) {
     headers: { 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const json = await res.json();
-  if (!json.ok) throw new Error(json.error || 'Request failed');
+  let json = null;
+  try { json = await res.json(); } catch (_) { /* non-JSON (e.g. HTML error page) */ }
+  if (!res.ok || !json || json.ok === false) {
+    const msg = (json && json.error) || `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
   return json.data;
 }

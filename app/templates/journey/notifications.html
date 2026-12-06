@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><h1>Notifications</h1>
+  <form method="post" action="{{ url_for('journey.notifications_read_all') }}"><button class="btn btn-outline">Mark all read</button></form></div>
+{% for n in items %}
+<div class="card tight" style="{{ '' if n.is_read else 'border-left:4px solid var(--cyan)' }}">
+  <div class="row between"><strong>{{ n.title }}</strong><span class="muted small">{{ n.created_at|dt }}</span></div>
+  <div class="small">{{ n.body }}</div>
+  <div class="row" style="margin-top:6px">{% if n.link %}<form method="post" action="{{ url_for('journey.notification_read', nid=n.id) }}"><input type="hidden" name="next" value="{{ n.link }}"><button class="btn sm">Open</button></form>{% endif %}
+  {% if not n.is_read %}<form method="post" action="{{ url_for('journey.notification_read', nid=n.id) }}"><button class="btn sm btn-outline">Mark read</button></form>{% endif %}</div>
+</div>
+{% else %}<div class="card empty">You're all caught up.</div>{% endfor %}
+{% endblock %}

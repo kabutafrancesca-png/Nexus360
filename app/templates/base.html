@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title or 'Nexus 360' }} | Infratel</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nexus.css') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -16,21 +17,16 @@
   <span class="brand-label">Nexus 360</span>
 
   <nav>
+    <div class="section">Overview</div>
     <a href="{{ url_for('dashboard.index') }}"
        class="{{ 'active' if request.endpoint == 'dashboard.index' else '' }}">
       📊 Dashboard
     </a>
+
+    <div class="section">Customers</div>
     <a href="{{ url_for('cims.index') }}"
        class="{{ 'active' if request.blueprint == 'cims' else '' }}">
       🏢 Customers (CIMS)
-    </a>
-    <a href="{{ url_for('pipeline.index') }}"
-       class="{{ 'active' if request.blueprint == 'pipeline' else '' }}">
-      📈 Pipeline
-    </a>
-    <a href="{{ url_for('journey.index') }}"
-       class="{{ 'active' if request.blueprint == 'journey' else '' }}">
-      🗺️ Journey Tracker
     </a>
     <a href="{{ url_for('vsi.index') }}"
        class="{{ 'active' if request.blueprint == 'vsi' else '' }}">
@@ -40,22 +36,61 @@
        class="{{ 'active' if request.blueprint == 'crosssell' else '' }}">
       💡 Cross-Sell
     </a>
-    <a href="{{ url_for('contracts.index') }}"
-       class="{{ 'active' if request.blueprint == 'contracts' else '' }}">
-      📄 Contracts
+
+    <div class="section">Selling</div>
+    <a href="{{ url_for('pipeline.index') }}"
+       class="{{ 'active' if request.blueprint == 'pipeline' and request.endpoint == 'pipeline.index' else '' }}">
+      📈 Pipeline
     </a>
+    <a href="{{ url_for('pipeline.leads') }}"
+       class="{{ 'active' if request.endpoint == 'pipeline.leads' or request.endpoint == 'pipeline.lead_new' else '' }}">
+      🎯 Leads
+    </a>
+    <a href="{{ url_for('journey.index') }}"
+       class="{{ 'active' if request.blueprint == 'journey' and request.endpoint == 'journey.index' else '' }}">
+      🗺️ Journey Tracker
+    </a>
+    <a href="{{ url_for('journey.tasks') }}"
+       class="{{ 'active' if request.endpoint == 'journey.tasks' else '' }}">
+      ✅ My Tasks
+    </a>
+
+    <div class="section">Contracts</div>
+    <a href="{{ url_for('contracts.index') }}"
+       class="{{ 'active' if request.blueprint == 'contracts' and request.endpoint == 'contracts.index' else '' }}">
+      📄 Repository
+    </a>
+    <a href="{{ url_for('contracts.renewals') }}"
+       class="{{ 'active' if request.endpoint == 'contracts.renewals' else '' }}">
+      ♻️ Renewal Health
+    </a>
+
+    <div class="section">System</div>
     <a href="{{ url_for('integrations.index') }}"
        class="{{ 'active' if request.blueprint == 'integrations' else '' }}">
       🔗 Integrations
     </a>
-
-    {% if session.get('role') == 'admin' %}
-    <div style="margin:12px 20px 4px; font-size:.7rem; text-transform:uppercase;
-                letter-spacing:.08em; color:rgba(255,255,255,.35);">Admin</div>
-    <a href="{{ url_for('auth.admin_users') }}"
-       class="{{ 'active' if request.endpoint == 'auth.admin_users' else '' }}">
-      👥 User Management
+    <a href="{{ url_for('api.docs') }}"
+       class="{{ 'active' if request.endpoint == 'api.docs' else '' }}">
+      📘 API Docs
     </a>
+
+    <a href="{{ url_for('journey.notifications') }}"
+       class="bell {{ 'active' if request.endpoint == 'journey.notifications' else '' }}"
+       style="margin-top:10px;">
+      🔔 Notifications{% if unread_notifications %}<span class="count">{{ unread_notifications }}</span>{% endif %}
+    </a>
+
+    {% if can('view_audit') or can('run_jobs') or session.get('role') == 'admin' %}
+    <div class="section">Governance</div>
+    {% if can('view_audit') %}
+    <a href="{{ url_for('admin.audit_log') }}" class="{{ 'active' if request.endpoint == 'admin.audit_log' else '' }}">🧾 Audit Log</a>
+    {% endif %}
+    {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('auth.admin_users') }}" class="{{ 'active' if request.endpoint == 'auth.admin_users' else '' }}">👥 User Management</a>
+    <a href="{{ url_for('admin.settings') }}" class="{{ 'active' if request.endpoint == 'admin.settings' else '' }}">⚙️ Settings &amp; Jobs</a>
+    <a href="{{ url_for('admin.retention') }}" class="{{ 'active' if request.endpoint == 'admin.retention' else '' }}">🗄️ Data Retention</a>
+    {% endif %}
     {% endif %}
   </nav>
 
@@ -70,10 +105,21 @@
 </aside>
 
 <main class="content">
+  {% with msgs = get_flashed_messages() %}{% for m in msgs %}
+    <div class="flash{{ ' error' if m.startswith(('⚠','Error','Invalid','Incorrect','Cannot','Could not','You cannot','Passwords','New password','Current password')) else '' }}">{{ m }}</div>
+  {% endfor %}{% endwith %}
   {% block content %}{% endblock %}
 </main>
 
 <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script>
+  // dark-theme defaults for any page that loads Chart.js
+  if (window.Chart) {
+    Chart.defaults.color = '#c3d4f4';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.10)';
+    Chart.defaults.font.family = "system-ui, 'Segoe UI', Roboto, sans-serif";
+  }
+</script>
 {% block scripts %}{% endblock %}
 
 </body>

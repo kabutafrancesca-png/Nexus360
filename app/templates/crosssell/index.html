@@ -1,69 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-  <h1 style="margin:0;">Cross-Sell Engine</h1>
-  <form method="post" action="{{ url_for('crosssell.run_all') }}">
-    <button class="btn" onclick="return confirm('Run the rule engine on all accounts?')">
-      ⚡ Run Engine on All Accounts
-    </button>
-  </form>
+<div class="page-head"><h1>Intelligent Cross-Sell &amp; Upsell Engine</h1>
+  {% if can('run_crosssell') %}<form method="post" action="{{ url_for('crosssell.run_all') }}"><button class="btn">⚡ Run engine on all accounts</button></form>{% endif %}</div>
+
+<div class="kpis">
+  <div class="card kpi"><div class="label">Open recommendations</div><div class="value">{{ roi.suggested }}</div><div class="sub">expected value {{ money(roi.suggested_expected) }}</div></div>
+  <div class="card kpi"><div class="label">Converted to deals</div><div class="value">{{ roi.converted }}</div><div class="sub">{{ roi.conversion_rate }}% of actioned</div></div>
+  <div class="card kpi"><div class="label">Expansion revenue won</div><div class="value" style="font-size:1.5rem">{{ money(roi.expansion_revenue) }}</div><div class="sub">{{ roi.won_deals }} closed-won deal(s) — platform ROI</div></div>
+  <div class="card kpi"><div class="label">In-flight cross-sell pipeline</div><div class="value" style="font-size:1.5rem">{{ money(roi.open_pipeline) }}</div><div class="sub">{{ roi.open_deals }} open deal(s)</div></div>
 </div>
 
-{% with messages = get_flashed_messages() %}
-  {% if messages %}{% for m in messages %}<div class="card" style="background:#d4f4dd;padding:10px 16px;margin-bottom:12px;">✓ {{ m }}</div>{% endfor %}{% endif %}
-{% endwith %}
+{% if alerts %}<div class="card" style="border-left:4px solid #f5a623"><h3>📈 Capacity signals — expansion conversations</h3>
+  {% for u in alerts %}<div class="row between small" style="margin-bottom:5px"><span><a href="{{ url_for('crosssell.account_view', account_id=u.account_id) }}">{{ u.company_name }}</a> — {{ u.product }} · {{ u.metric }}</span>
+    <span><span class="badge {{ 'at_risk' if u.status=='threshold' else 'gold' }}">{{ 'at threshold' if u.status=='threshold' else 'approaching' }}</span> {{ u.util }}% · {{ u.trend }}</span></div>{% endfor %}</div>{% endif %}
 
-{% if recs %}
-<div class="card" style="padding:0;overflow:hidden;">
-  <table class="table">
-    <thead>
-      <tr><th>Account</th><th>Recommended Product</th><th>Probability</th><th>Revenue Impact</th><th>Priority</th><th>Why</th><th>Actions</th></tr>
-    </thead>
-    <tbody>
-    {% for r in recs %}
-    <tr>
-      <td><a href="{{ url_for('crosssell.account_view', account_id=r.account_id) }}">{{ r.company_name }}</a></td>
-      <td><strong>{{ r.product_name }}</strong><br><span style="font-size:.78rem;color:var(--text-muted);">{{ r.category }}</span></td>
-      <td>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <div style="width:50px;background:#e5e8ef;border-radius:3px;height:7px;">
-            <div style="width:{{ r.probability }}%;background:var(--cyan);height:7px;border-radius:3px;"></div>
-          </div>
-          <span style="font-size:.85rem;">{{ r.probability }}%</span>
-        </div>
-      </td>
-      <td>${{ "{:,.0f}".format(r.revenue_impact or 0) }}</td>
-      <td><strong style="color:var(--brand);">${{ "{:,.0f}".format(r.priority_score or 0) }}</strong></td>
-      <td>
-        <div style="font-size:.78rem;color:var(--text-muted);">
-          {% set signals = r.signals if r.signals is string else r.signals | tojson %}
-          {% for s in (r.signals | fromjson if r.signals is string else r.signals) %}
-            <div>• {{ s }}</div>
-          {% endfor %}
-        </div>
-      </td>
-      <td>
-        <div style="display:flex;gap:5px;flex-direction:column;">
-          <form method="post" action="{{ url_for('crosssell.rec_convert', rec_id=r.id) }}">
-            <button class="btn" style="width:100%;padding:4px 8px;font-size:.78rem;">→ Opportunity</button>
-          </form>
-          <form method="post" action="{{ url_for('crosssell.rec_accept', rec_id=r.id) }}">
-            <button class="btn btn-outline" style="width:100%;padding:4px 8px;font-size:.78rem;">✓ Accept</button>
-          </form>
-          <form method="post" action="{{ url_for('crosssell.rec_dismiss', rec_id=r.id) }}">
-            <button class="btn btn-danger" style="width:100%;padding:4px 8px;font-size:.78rem;">✕ Dismiss</button>
-          </form>
-        </div>
-      </td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% else %}
-<div class="card" style="text-align:center;padding:40px;">
-  <p style="color:var(--text-muted);font-size:1rem;">No active recommendations.</p>
-  <p style="color:var(--text-muted);font-size:.88rem;">Click "Run Engine on All Accounts" to generate recommendations based on usage data.</p>
-</div>
-{% endif %}
+<div class="card"><h3>Ranked recommendations <span class="muted small">(probability × revenue impact)</span></h3>
+  <table class="table"><thead><tr><th>#</th><th>Account</th><th>Recommend</th><th>Probability</th><th>Confidence</th><th>Revenue impact</th><th>Priority</th><th>Why (signals)</th></tr></thead><tbody>
+  {% for r in recs %}<tr><td>{{ loop.index }}</td><td><a href="{{ url_for('crosssell.account_view', account_id=r.account_id) }}"><strong>{{ r.company_name }}</strong></a></td><td>{{ r.product_name }}</td>
+    <td><strong>{{ r.probability|round|int }}%</strong></td><td>{{ r.confidence|round|int }}%</td><td>{{ money(r.revenue_impact) }}</td><td><strong>{{ money(r.priority_score) }}</strong></td>
+    <td class="small">{% for s in r.signals|fromjson %}<div>• {{ s }}</div>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="8" class="empty">No open recommendations. Run the engine.</td></tr>{% endfor %}</tbody></table></div>
+
+<div class="card"><h3>Signal rules</h3><table class="table"><thead><tr><th>Rule</th><th>Recommended expansion</th><th>Signal strength</th><th>Prior</th></tr></thead><tbody>
+  {% for r in rules %}<tr><td class="small">{{ r.label }}</td><td>{{ r.product }}</td><td>{{ r.level }}</td><td>{{ (r.prior*100)|round|int }}%</td></tr>{% endfor %}</tbody></table>
+  <p class="muted small">Priors are updated with adoption by similar accounts and with accept / convert / dismiss history, so probabilities improve as the platform is used.</p></div>
 {% endblock %}

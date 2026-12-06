@@ -14,7 +14,7 @@
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:20px;">
   <div class="card" style="text-align:center;">
     <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Amount</div>
-    <div style="font-size:1.6rem;font-weight:700;color:var(--brand);">${{ "{:,.0f}".format(opp.amount or 0) }}</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--brand);">{{ '$' ~ ('{:,.0f}'.format(opp.amount or 0)) }}</div>
   </div>
   <div class="card" style="text-align:center;">
     <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Weighted</div>
@@ -34,19 +34,35 @@
   </div>
 </div>
 
+<div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
+  <div class="card"><h3>Why {{ opp.maturity|title }}? <span class="muted small">(score {{ explain.score }}/100)</span></h3>
+    {% for p in explain.parts %}<div class="row between small" style="margin-bottom:5px"><span>{{ p.label }}</span><strong class="{{ 'trend down' if p.points < 0 else '' }}">{{ '%+d'|format(p.points) }}</strong></div>{% endfor %}
+    <div class="muted small" style="margin-top:8px">{{ explain.criteria }}. Inactive {{ explain.days_inactive }} day(s).</div></div>
+  <div class="card"><h3>💡 Next-best actions</h3>
+    {% for s in suggestions %}<div style="margin-bottom:8px"><strong>{{ s.action }}</strong><div class="muted small">{{ s.why }}</div></div>{% else %}<p class="muted">None right now.</p>{% endfor %}</div>
+</div>
+<div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
+  <div class="card"><h3>Linked engagements</h3>
+    {% for e in engagements %}<div class="small"><a href="{{ url_for('journey.event_detail', event_id=e.id) }}">{{ e.title or e.type|pretty }}</a> · {{ e.event_date|d }} <span class="badge {{ e.status }}">{{ e.status }}</span> {{ '⭐' if e.is_qualifying }}</div>{% else %}<p class="muted small">None yet.</p>{% endfor %}
+    {% if can('log_engagement') %}<a class="btn sm" style="margin-top:8px;display:inline-block" href="{{ url_for('journey.event_new', account_id=opp.account_id) }}">+ Log engagement</a>{% endif %}</div>
+  <div class="card"><h3>Contracts</h3>
+    {% for c in contracts %}<div class="small"><a href="{{ url_for('contracts.detail', contract_id=c.id) }}">{{ c.contract_number }} — {{ c.title }}</a> <span class="badge {{ c.status }}">{{ c.status|pretty }}</span></div>{% else %}<p class="muted small">No contract yet.</p>{% endfor %}
+    {% if can('manage_contracts') %}<a class="btn sm" style="margin-top:8px;display:inline-block" href="{{ url_for('contracts.new', account_id=opp.account_id, opportunity_id=opp.id) }}">+ Generate contract</a>{% endif %}</div>
+</div>
+
 <!-- Stage change -->
-<div class="card" style="margin-bottom:16px;">
+{% if can('manage_pipeline') %}<div class="card" style="margin-bottom:16px;">
   <h3 style="margin:0 0 12px;">Move Stage</h3>
   <form method="post" action="{{ url_for('pipeline.opp_stage', opp_id=opp.id) }}"
         style="display:flex;gap:8px;flex-wrap:wrap;">
-    {% for s in ['qualification','discovery','proposal','negotiation','contract_review','closed_won','closed_lost'] %}
+    {% for s in stages %}
     <button class="btn {{ '' if opp.stage != s else 'btn-outline' }}" name="stage" value="{{ s }}"
             type="submit" style="font-size:.82rem;padding:6px 12px;">
       {{ s.replace('_',' ').title() }}
     </button>
     {% endfor %}
   </form>
-</div>
+</div>{% endif %}
 
 <!-- History -->
 <div class="card">

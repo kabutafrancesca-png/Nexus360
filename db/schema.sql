@@ -23,6 +23,7 @@ CREATE TYPE contract_status  AS ENUM ('draft','in_review','pending_signature','a
 CREATE TYPE signature_status AS ENUM ('pending','signed','declined','expired');
 CREATE TYPE comm_channel     AS ENUM ('email','sms','call');
 CREATE TYPE data_class       AS ENUM ('public','internal','pii','commercially_sensitive');
+CREATE TYPE engagement_status AS ENUM ('scheduled','completed','cancelled');
 
 -- ---------- COMMON: updated_at trigger ----------
 CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger AS $$
@@ -206,6 +207,8 @@ CREATE TABLE engagement_events (
   follow_up_actions TEXT,
   is_qualifying   BOOLEAN NOT NULL DEFAULT FALSE,        -- triggers maturity bump
   maturity_impact INT NOT NULL DEFAULT 0,                -- points added to maturity_score
+  status          engagement_status NOT NULL DEFAULT 'completed',
+  completed_at    TIMESTAMPTZ,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_events_account ON engagement_events(account_id, event_date DESC);
@@ -277,6 +280,9 @@ CREATE TABLE recommendations (
   revenue_impact  NUMERIC(14,2) NOT NULL DEFAULT 0,
   priority_score  NUMERIC(14,2) GENERATED ALWAYS AS (probability * revenue_impact / 100) STORED,
   signals         JSONB NOT NULL DEFAULT '[]',                -- transparent "why": ["rack util 85%","no DR contract"]
+  confidence      NUMERIC(5,2) NOT NULL DEFAULT 50,           -- 0-100 model confidence (evidence strength)
+  opportunity_id  UUID REFERENCES opportunities(id),          -- set when converted (cross-sell ROI tracking)
+  rule_key        TEXT,
   status          rec_status NOT NULL DEFAULT 'suggested',
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   actioned_by     UUID REFERENCES users(id),
@@ -312,6 +318,11 @@ CREATE TABLE contracts (
   pdf_path        TEXT,                          -- Supabase Storage path or local uploads/ path
   erp_ref         TEXT,                          -- ERP billing reference
   auto_renew      BOOLEAN NOT NULL DEFAULT FALSE,
+  sla_terms       TEXT,                          -- SLA commitments (uptime, response, credits)
+  discount_pct    NUMERIC(5,2),                  -- commercially sensitive (field-level RBAC)
+  discount_approved BOOLEAN NOT NULL DEFAULT FALSE,
+  pdf_filename    TEXT,
+  renewed_from_id UUID REFERENCES contracts(id), -- renewal chain
   owner_id        UUID REFERENCES users(id),
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -343,7 +354,10 @@ CREATE TABLE contract_signatories (   -- e-signature workflow
   status       signature_status NOT NULL DEFAULT 'pending',
   sign_token   TEXT UNIQUE,                         -- link sent to signer
   signed_at    TIMESTAMPTZ,
-  signature_data TEXT                               -- drawn/typed signature
+  signature_data TEXT,                              -- drawn/typed signature
+  expires_at   TIMESTAMPTZ,
+  decline_reason TEXT,
+  notified_at  TIMESTAMPTZ
 );
 
 CREATE TABLE renewal_alerts (
@@ -414,3 +428,39 @@ CREATE VIEW v_contracts_expiring AS
 SELECT c.*, a.company_name, (c.expiry_date - CURRENT_DATE) AS days_to_expiry
 FROM contracts c JOIN accounts a ON a.id = c.account_id
 WHERE c.status = 'active' AND c.expiry_date <= CURRENT_DATE + INTERVAL '180 days';
+
+-- =====================================================================
+-- PROPOSAL ALIGNMENT ADDITIONS
+-- =====================================================================
+ALTER TABLE accounts ADD COLUMN score_detail JSONB NOT NULL DEFAULT '{}';  -- health + strategic score breakdown
+ALTER TABLE tasks    ADD COLUMN kind TEXT NOT NULL DEFAULT 'manual';       -- manual | engagement | renewal | system
+
+CREATE TABLE message_templates (                    -- standard client communications library
+  id        SERIAL PRIMARY KEY,
+  name      TEXT UNIQUE NOT NULL,
+  channel   comm_channel NOT NULL CHECK (channel IN ('email','sms')),
+  subject   TEXT,
+  body      TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE retention_policies (                   -- configurable data retention
+  id           SERIAL PRIMARY KEY,
+  entity_type  TEXT UNIQUE NOT NULL,
+  retain_days  INT NOT NULL CHECK (retain_days >= 30),
+  is_enabled   BOOLEAN NOT NULL DEFAULT FALSE,
+  last_run_at  TIMESTAMPTZ,
+  last_purged  INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE app_settings (                         -- tunables + job bookkeeping
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- audit trail is append-only: reject UPDATE / DELETE at the database level
+CREATE OR REPLACE FUNCTION audit_logs_immutable() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'audit_logs is append-only'; END; $$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_audit_immutable BEFORE UPDATE OR DELETE ON audit_logs
+  FOR EACH ROW EXECUTE FUNCTION audit_logs_immutable();
