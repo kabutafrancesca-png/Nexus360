@@ -1,32 +1,410 @@
-{% extends "base_public.html" %}
-{% block content %}
-<div class="login-wrap">
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Nexus 360 | Infratel — Sign In</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=4">
+  <style>
+    /* ── Full-screen slideshow ─────────────────────────── */
+    .bg-slideshow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .bg-slideshow .slide {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transition: opacity 1.6s ease-in-out;
+      /* Ken Burns slow zoom */
+      animation: kenburns 20s ease-in-out infinite alternate;
+    }
+    .bg-slideshow .slide.active { opacity: 1; }
 
-  <div class="login-logo-wrap">
-    <img src="{{ url_for('static', filename='img/infratel-logo.png') }}"
-         alt="Infratel" class="login-logo">
+    @keyframes kenburns {
+      from { transform: scale(1.00) translate(0,0); }
+      to   { transform: scale(1.08) translate(-1%, -1%); }
+    }
+
+    /* dark + tinted blue gradient over each photo */
+    .bg-slideshow .slide::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(2, 10, 40, 0.72) 0%,
+        rgba(4, 20, 70, 0.60) 50%,
+        rgba(0, 30, 80, 0.70) 100%
+      );
+    }
+
+    .bg-s1 { background-image: url("{{ url_for('static', filename='img/bg/bg1-datacenter.jpg') }}"); }
+    .bg-s2 { background-image: url("{{ url_for('static', filename='img/bg/bg2-cables.jpg') }}"); }
+    .bg-s3 { background-image: url("{{ url_for('static', filename='img/bg/bg3-servers.jpg') }}"); }
+    .bg-s4 { background-image: url("{{ url_for('static', filename='img/bg/bg4-towers.jpg') }}"); }
+    .bg-s5 { background-image: url("{{ url_for('static', filename='img/bg/bg5-network.jpg') }}"); }
+
+    /* slideshow dots */
+    .slide-dots {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+    }
+    .slide-dots span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      border: 1px solid rgba(255,255,255,0.5);
+      cursor: pointer;
+      transition: background .3s, transform .3s;
+    }
+    .slide-dots span.active {
+      background: #fff;
+      transform: scale(1.3);
+    }
+
+    /* slide caption bottom-left */
+    .slide-caption {
+      position: fixed;
+      bottom: 60px;
+      left: 40px;
+      z-index: 20;
+      color: rgba(255,255,255,0.55);
+      font-size: .75rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      font-family: system-ui, sans-serif;
+      pointer-events: none;
+    }
+
+    /* ── Login layout ──────────────────────────────────── */
+    body.public {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: transparent;
+      font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .login-outer {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      width: min(960px, 96vw);
+      min-height: 560px;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255,255,255,0.12);
+    }
+
+    /* left brand panel */
+    .login-brand {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 56px 48px;
+      background: rgba(3, 14, 50, 0.45);
+      -webkit-backdrop-filter: blur(32px) saturate(160%);
+      backdrop-filter: blur(32px) saturate(160%);
+      border-right: 1px solid rgba(255,255,255,0.10);
+    }
+    .login-brand-logo {
+      background: rgba(255,255,255,0.92);
+      border-radius: 14px;
+      padding: 10px 18px;
+      margin-bottom: 32px;
+      display: inline-block;
+      box-shadow: 0 0 40px rgba(100,180,255,0.30);
+    }
+    .login-brand-logo img { width: 150px; height: auto; display: block; }
+    .login-brand-name {
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+      margin: 0 0 10px;
+      text-shadow: 0 0 40px rgba(100,200,255,0.45);
+    }
+    .login-brand-name span {
+      display: block;
+      font-size: 1.1rem;
+      font-weight: 400;
+      letter-spacing: .01em;
+      color: rgba(200,225,255,0.75);
+      text-shadow: none;
+      margin-top: 4px;
+    }
+    .login-brand-tagline {
+      margin: 20px 0 0;
+      font-size: .9rem;
+      color: rgba(180,210,255,0.65);
+      line-height: 1.6;
+      max-width: 280px;
+    }
+    .login-brand-pills {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .login-brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: .82rem;
+      color: rgba(200,225,255,0.75);
+    }
+    .login-brand-pill .pill-icon { font-size: 1rem; }
+
+    /* right form panel */
+    .login-form-panel {
+      width: 400px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 52px 44px;
+      background: rgba(5, 18, 60, 0.70);
+      -webkit-backdrop-filter: blur(40px) saturate(180%);
+      backdrop-filter: blur(40px) saturate(180%);
+    }
+
+    .login-form-title {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 4px;
+      text-shadow: 0 0 24px rgba(100,180,255,0.4);
+    }
+    .login-form-sub {
+      font-size: .86rem;
+      color: rgba(180,210,255,0.65);
+      margin: 0 0 32px;
+    }
+
+    .login-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .login-field label {
+      font-size: .78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: rgba(200,225,255,0.65);
+    }
+    .login-field input {
+      padding: 13px 16px;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 12px;
+      font-size: .95rem;
+      font-family: inherit;
+      color: #fff;
+      background: rgba(255,255,255,0.08);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    .login-field input::placeholder { color: rgba(200,220,255,0.35); }
+    .login-field input:focus {
+      border-color: rgba(100,180,255,0.70);
+      background: rgba(255,255,255,0.11);
+      box-shadow: 0 0 0 3px rgba(100,180,255,0.18), 0 0 20px rgba(100,180,255,0.12);
+    }
+
+    .login-error {
+      background: rgba(248,113,113,0.14);
+      border: 1px solid rgba(248,113,113,0.38);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #fca5a5;
+      font-size: .86rem;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .login-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      letter-spacing: .03em;
+      color: #fff;
+      background: linear-gradient(135deg, rgba(37,99,235,0.80), rgba(14,165,233,0.75));
+      border: 1px solid rgba(100,180,255,0.45);
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 28px rgba(37,99,235,0.45), inset 0 1px 0 rgba(255,255,255,0.20);
+      transition: background .2s, box-shadow .2s, transform .12s;
+    }
+    .login-btn:hover {
+      background: linear-gradient(135deg, rgba(37,99,235,0.95), rgba(14,165,233,0.90));
+      box-shadow: 0 8px 36px rgba(37,99,235,0.60), inset 0 1px 0 rgba(255,255,255,0.25);
+      transform: translateY(-1px);
+    }
+    .login-btn:active { transform: translateY(0); }
+
+    .login-footer-note {
+      margin-top: 24px;
+      font-size: .75rem;
+      color: rgba(160,195,255,0.50);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ── Responsive collapse ───────────────────────────── */
+    @media (max-width: 720px) {
+      .login-brand { display: none; }
+      .login-form-panel { width: 100%; padding: 44px 32px; }
+    }
+  </style>
+</head>
+<body class="public">
+
+<!-- Rotating background slideshow -->
+<div class="bg-slideshow" id="bgSlideshow">
+  <div class="slide bg-s1 active"></div>
+  <div class="slide bg-s2"></div>
+  <div class="slide bg-s3"></div>
+  <div class="slide bg-s4"></div>
+  <div class="slide bg-s5"></div>
+</div>
+
+<!-- Slide caption -->
+<div class="slide-caption" id="slideCaption">Infratel · Zambia</div>
+
+<!-- Slide dots -->
+<div class="slide-dots" id="slideDots">
+  <span class="active" data-index="0"></span>
+  <span data-index="1"></span>
+  <span data-index="2"></span>
+  <span data-index="3"></span>
+  <span data-index="4"></span>
+</div>
+
+<!-- Login card -->
+<div class="login-outer">
+
+  <!-- Left: brand panel -->
+  <div class="login-brand">
+    <div class="login-brand-logo">
+      <img src="{{ url_for('static', filename='img/infratel-logo.png') }}" alt="Infratel">
+    </div>
+    <p class="login-brand-name">
+      Nexus 360
+      <span>Commercial Intelligence Platform</span>
+    </p>
+    <p class="login-brand-tagline">
+      One unified platform for Infratel's sales team —
+      customers, pipeline, contracts and analytics, all in one place.
+    </p>
+    <div class="login-brand-pills">
+      <div class="login-brand-pill"><span class="pill-icon">🏢</span> Customer 360 &amp; health scoring</div>
+      <div class="login-brand-pill"><span class="pill-icon">📈</span> Kanban pipeline &amp; maturity model</div>
+      <div class="login-brand-pill"><span class="pill-icon">📄</span> Contracts &amp; e-signature</div>
+      <div class="login-brand-pill"><span class="pill-icon">💡</span> Cross-sell intelligence</div>
+    </div>
   </div>
 
-  <div class="login-card">
-    <p class="login-title">Nexus 360</p>
-    <p class="login-sub">Infratel unified sales &amp; customer platform</p>
+  <!-- Right: form panel -->
+  <div class="login-form-panel">
+    <p class="login-form-title">Welcome back</p>
+    <p class="login-form-sub">Sign in to your Nexus 360 account</p>
 
     {% with messages = get_flashed_messages() %}
       {% if messages %}
         {% for m in messages %}
-          <p class="error" style="text-align:center;margin:0 0 12px;">⚠ {{ m }}</p>
+          <div class="login-error">⚠ {{ m }}</div>
         {% endfor %}
       {% endif %}
     {% endwith %}
 
-    <form method="post" class="login">
-      <input name="email"    type="email"    placeholder="Email address"
-             value="{{ request.form.get('email','') }}" required autofocus>
-      <input name="password" type="password" placeholder="Password" required>
-      <button class="btn" type="submit">Sign in →</button>
+    <form method="post">
+      <div class="login-field">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email"
+               placeholder="you@infratel.zm"
+               value="{{ request.form.get('email','') }}"
+               required autofocus autocomplete="email">
+      </div>
+      <div class="login-field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password"
+               placeholder="••••••••"
+               required autocomplete="current-password">
+      </div>
+      <button class="login-btn" type="submit">Sign in →</button>
     </form>
+
+    <p class="login-footer-note">
+      Authorised Infratel staff only.<br>
+      Contact your administrator if you need access.
+    </p>
   </div>
 
-  <p class="login-footer">Authorised Infratel staff only</p>
-</div>
-{% endblock %}
+</div><!-- /.login-outer -->
+
+<script>
+(function () {
+  const captions = [
+    'Data Centre Infrastructure · Infratel',
+    'Network Connectivity · Infratel',
+    'Server Infrastructure · Infratel',
+    'Telecommunications Towers · Zambia',
+    'Remote Site Connectivity · Infratel',
+  ];
+
+  const slides  = document.querySelectorAll('.bg-slideshow .slide');
+  const dots    = document.querySelectorAll('.slide-dots span');
+  const caption = document.getElementById('slideCaption');
+  let current   = 0;
+
+  function goTo(n) {
+    slides[current].classList.remove('active');
+    dots[current].classList.remove('active');
+    current = (n + slides.length) % slides.length;
+    slides[current].classList.add('active');
+    dots[current].classList.add('active');
+    caption.textContent = captions[current];
+  }
+
+  // Auto-advance every 5 s
+  let timer = setInterval(() => goTo(current + 1), 5000);
+
+  // Dot click
+  dots.forEach(d => d.addEventListener('click', () => {
+    clearInterval(timer);
+    goTo(parseInt(d.dataset.index));
+    timer = setInterval(() => goTo(current + 1), 5000);
+  }));
+})();
+</script>
+
+</body>
+</html>

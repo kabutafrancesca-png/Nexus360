@@ -6,7 +6,7 @@ Runs through the app's own DB layer, so it behaves identically on both backends,
 running the scheduled-jobs pass so health scores, status flags, cross-sell recommendations,
 strategic scores and renewal alerts are all populated.
 
-Demo logins — password for all accounts: nexus123
+Demo logins — password set by DEMO_PASSWORD env var (default: nexus123)
     admin@infratel.test    (admin)             manager@infratel.test (sales manager)
     am@infratel.test       (account manager)   am2@infratel.test     (account manager)
     rep@infratel.test      (sales rep)         noc@infratel.test     (NOC liaison)
@@ -175,11 +175,12 @@ def main():
         res = jobs.run_all(trigger="seed")
         seed_history(ids)
         print("Scheduled jobs:", json.dumps({k: v for k, v in res.items()}, default=str)[:400])
-        print("Done. Log in as any demo user with password nexus123 (see header of db/seed.py).")
+        print(f"Done. Log in as any demo user with password '{os.environ.get('DEMO_PASSWORD','nexus123')}' (set via DEMO_PASSWORD in .env).")
 
 
 def seed_core():
-    pw = generate_password_hash("nexus123")
+    demo_pw = os.environ.get("DEMO_PASSWORD", "nexus123")
+    pw = generate_password_hash(demo_pw)
     ids = {"user": {}, "vert": {}, "prod": {}, "acc": {}, "contact": {}}
     for email, name, role in USERS:
         u = uid(); ids["user"][email.split("@")[0]] = u
