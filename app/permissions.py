@@ -66,8 +66,8 @@ def capability_required(cap: str):
 LOCK = "🔒 restricted"
 
 
-def money(value, cap: str = "view_pricing", decimals: int = 0, prefix: str = "$"):
-    """Format currency, or a lock label when the current role may not see pricing."""
+def money(value, cap: str = "view_pricing", decimals: int = 0, prefix: str = "K"):
+    """Format currency in Zambian Kwacha (K), or a lock label when the role may not see pricing."""
     if not can(cap):
         return LOCK
     if value in (None, ""):

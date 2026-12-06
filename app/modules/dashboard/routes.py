@@ -108,7 +108,7 @@ def export_pdf():
     blocks.append(("h1", "Highest-priority cross-sell recommendations"))
     blocks += [("li", f"{r['company_name']}: {r['product']} ({r['probability']:.0f}% probability)") for r in s["recommendations"]]
     if not can("view_pricing"):
-        blocks = [b for b in blocks if "$" not in b[1]] + [("p", "Currency figures omitted for your role.")]
+        blocks = [b for b in blocks if "K " not in b[1]] + [("p", "Currency figures omitted for your role.")]
     audit("view", "report", None, {"export": "summary.pdf"})
     return Response(render_pdf("Executive Commercial Summary", blocks), mimetype="application/pdf",
                     headers={"Content-Disposition": f"inline; filename=nexus360-summary-{today_iso()}.pdf"})

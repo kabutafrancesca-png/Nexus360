@@ -1,6 +1,6 @@
-"""Contract lifecycle: template generation, versioning, PDF, e-signature routing, renewals.
+﻿"""Contract lifecycle: template generation, versioning, PDF, e-signature routing, renewals.
 
-Lifecycle:  draft → in_review → pending_signature → active → (renewed | expired | terminated)
+Lifecycle:  draft â†’ in_review â†’ pending_signature â†’ active â†’ (renewed | expired | terminated)
 E-signature: signatories share a sign_order; the same order = parallel, ascending order = sequential.
 Only the signers in the lowest pending order may sign; the next group is notified when it completes.
 """
@@ -45,7 +45,7 @@ TRANSITIONS = {
 EDITABLE = {"draft", "in_review"}
 
 
-# ── Templates & body generation ──────────────────────────────────────────────
+# â”€â”€ Templates & body generation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def ensure_default_templates():
     if query_one("SELECT COUNT(*) AS n FROM contract_templates")["n"]:
@@ -75,11 +75,11 @@ def render_body(template_body: str, contract: dict) -> str:
         term = str(round((parse_dt(exp) - parse_dt(eff)).days / 30.4))
     disc = to_float(contract.get("discount_pct"))
     values = {
-        "company_name": acc.get("company_name"), "account_region": acc.get("region") or "—", "account_country": acc.get("country") or "Zambia",
+        "company_name": acc.get("company_name"), "account_region": acc.get("region") or "â€”", "account_country": acc.get("country") or "Zambia",
         "vertical": acc.get("vertical") or "", "contact_name": contact.get("full_name") or "the authorised representative",
         "contact_title": contact.get("job_title") or "", "contract_number": contract.get("contract_number") or "(to be assigned)",
         "title": contract.get("title"), "effective_date": eff or "(on signature)", "expiry_date": exp or "(to be agreed)",
-        "term_months": term or "12", "acv": f"{to_float(contract.get('annual_value')):,.2f}", "currency": contract.get("currency") or "USD",
+        "term_months": term or "12", "acv": f"{to_float(contract.get('annual_value')):,.2f}", "currency": contract.get("currency") or "ZMW",
         "sla_terms": contract.get("sla_terms") or DEFAULT_SLA_TERMS.get(contract.get("type"), ""), "today": today_iso(),
         "auto_renew": "yes" if contract.get("auto_renew") else "no",
         "discount_clause": f"A discount of {disc:g}% has been applied to list pricing." if disc else "",
@@ -95,7 +95,7 @@ def render_body(template_body: str, contract: dict) -> str:
     return re.sub(r"\{\{\s*(\w+)\s*\}\}", sub, template_body)
 
 
-# ── Create / version ─────────────────────────────────────────────────────────
+# â”€â”€ Create / version â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def _next_number():
     n = query_one("SELECT COUNT(*) AS n FROM contracts")["n"]
@@ -114,7 +114,7 @@ def create_contract(data: dict, user_id) -> str:
     c = {"id": cid, "account_id": data["account_id"], "title": data["title"].strip(), "type": ctype,
          "contract_number": _next_number(), "effective_date": data.get("effective_date") or None,
          "expiry_date": data.get("expiry_date") or None, "annual_value": data.get("annual_value") or None,
-         "currency": data.get("currency") or "USD", "auto_renew": bool(data.get("auto_renew")),
+         "currency": data.get("currency") or "ZMW", "auto_renew": bool(data.get("auto_renew")),
          "sla_terms": (data.get("sla_terms") or "").strip() or DEFAULT_SLA_TERMS.get(ctype, ""),
          "discount_pct": data.get("discount_pct") or None}
     tpl_id = data.get("template_id") or None
@@ -146,7 +146,7 @@ def add_version(contract_id: str, body_html: str, summary: str, user_id) -> int:
     if not c:
         raise LookupError("Contract not found")
     if c["status"] not in EDITABLE:
-        raise ValueError("Only draft / in-review contracts can be edited — create an addendum or renewal instead")
+        raise ValueError("Only draft / in-review contracts can be edited â€” create an addendum or renewal instead")
     n = int(c["current_version"]) + 1
     with transaction():
         execute("""INSERT INTO contract_versions (id, contract_id, version_no, body_html, change_summary, created_by)
@@ -163,20 +163,20 @@ def regenerate_from_template(contract_id: str, user_id) -> int:
     return add_version(contract_id, render_body(t["body_html"], c), "Regenerated from template with current account data", user_id)
 
 
-# ── PDF + repository ─────────────────────────────────────────────────────────
+# â”€â”€ PDF + repository â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def contract_pdf(contract_id: str) -> tuple[bytes, str]:
     c = query_one("""SELECT c.*, a.company_name FROM contracts c JOIN accounts a ON a.id = c.account_id WHERE c.id = ?""", (contract_id,))
     v = latest_version(contract_id)
-    blocks = [("meta", f"{c['contract_number']} · version {v['version_no'] if v else 1} · status: {c['status']} · {c['company_name']}")]
-    blocks += html_to_blocks(visible_body(v["body_html"]) if v and v["body_html"] else "<p>(No body text — see attached document.)</p>")
+    blocks = [("meta", f"{c['contract_number']} Â· version {v['version_no'] if v else 1} Â· status: {c['status']} Â· {c['company_name']}")]
+    blocks += html_to_blocks(visible_body(v["body_html"]) if v and v["body_html"] else "<p>(No body text â€” see attached document.)</p>")
     sigs = query_all("SELECT * FROM contract_signatories WHERE contract_id = ? ORDER BY sign_order, full_name", (contract_id,))
     if sigs:
         blocks.append(("h1", "Signatures"))
         for s in sigs:
             when = f" on {str(s['signed_at'])[:16]}" if s["signed_at"] else ""
-            sig = f" — signed as “{str(s['signature_data']).splitlines()[0]}”" if s["signed_at"] and s["signature_data"] else ""
-            blocks.append(("li", f"{s['full_name']} ({s['email']}) — {s['status'].upper()}{when}{sig}"))
+            sig = f" â€” signed as â€œ{str(s['signature_data']).splitlines()[0]}â€" if s["signed_at"] and s["signature_data"] else ""
+            blocks.append(("li", f"{s['full_name']} ({s['email']}) â€” {s['status'].upper()}{when}{sig}"))
     return render_pdf(c["title"], blocks), f"{c['contract_number']}.pdf"
 
 
@@ -247,7 +247,7 @@ def search(q: str = "", status: str = "", ctype: str = "", account_id: str = "",
     return rows
 
 
-# ── Status & e-signature ─────────────────────────────────────────────────────
+# â”€â”€ Status & e-signature â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def _base_url():
     try:
@@ -316,7 +316,7 @@ def _advance_signing(contract_id):
         execute("UPDATE contract_signatories SET notified_at = ?, expires_at = ? WHERE id = ?",
                 (now_iso(), in_hours(days * 24), s["id"]))
         integ.send_email(s["email"], f"Signature requested: {c['title']}",
-                         f"Dear {s['full_name']},\n\nPlease review and sign {c['contract_number']} — {c['title']}:\n{link}\n\nThis link expires in {days} days.",
+                         f"Dear {s['full_name']},\n\nPlease review and sign {c['contract_number']} â€” {c['title']}:\n{link}\n\nThis link expires in {days} days.",
                          account_id=None, contact_id=s["contact_id"], log=True)
         if s.get("phone"):
             integ.send_sms(s["phone"], f"Infratel: please sign {c['contract_number']}: {link}", contact_id=s["contact_id"], log=True)
@@ -361,7 +361,7 @@ def record_signature(token: str, signature_data: str, typed_name: str = "") -> d
         raise LookupError("Invalid signing link")
     state = signer_state(sig)
     if state != "ready":
-        raise ValueError({"waiting": "It is not your turn to sign yet — earlier signatories must sign first.",
+        raise ValueError({"waiting": "It is not your turn to sign yet â€” earlier signatories must sign first.",
                           "done": "You have already signed.", "expired": "This signing link has expired.",
                           "declined": "You declined this contract.", "closed": "This contract is no longer awaiting signature."}[state])
     if not (typed_name or "").strip():
@@ -370,7 +370,7 @@ def record_signature(token: str, signature_data: str, typed_name: str = "") -> d
         execute("UPDATE contract_signatories SET status = 'signed', signed_at = ?, signature_data = ? WHERE id = ?",
                 (now_iso(), typed_name.strip() + (("\n" + signature_data) if (signature_data or "").startswith("data:image") else ""), sig["id"]))
         c = query_one("SELECT owner_id, title FROM contracts WHERE id = ?", (sig["contract_id"],))
-        _notify(c["owner_id"], f"Signed: {sig['contract_number']}", f"{sig['full_name']} signed “{c['title']}”.", f"/contracts/{sig['contract_id']}")
+        _notify(c["owner_id"], f"Signed: {sig['contract_number']}", f"{sig['full_name']} signed â€œ{c['title']}â€.", f"/contracts/{sig['contract_id']}")
         if query_one("SELECT COUNT(*) AS n FROM contract_signatories WHERE contract_id = ? AND status = 'pending'",
                      (sig["contract_id"],))["n"] == 0:
             _finalize(sig["contract_id"], None)
@@ -413,7 +413,7 @@ def expire_signatures() -> int:
                        (now_iso(),)):
         execute("UPDATE contract_signatories SET status = 'expired' WHERE id = ?", (s["id"],))
         execute("UPDATE contracts SET status = 'in_review' WHERE id = ?", (s["contract_id"],))
-        _notify(s["owner_id"], f"Signature link expired: {s['contract_number']}", f"{s['full_name']} did not sign in time — regenerate the link.",
+        _notify(s["owner_id"], f"Signature link expired: {s['contract_number']}", f"{s['full_name']} did not sign in time â€” regenerate the link.",
                 f"/contracts/{s['contract_id']}")
         n += 1
     return n
@@ -436,7 +436,7 @@ def _finalize(contract_id, user_id, offline=False):
     arr = query_one("SELECT COALESCE(SUM(annual_value),0) AS v, COUNT(*) AS n FROM contracts WHERE account_id = ? AND status = 'active'", (c["account_id"],))
     if arr["n"]:
         execute("UPDATE accounts SET contracted_revenue = ? WHERE id = ?", (arr["v"], c["account_id"]))
-    _notify(c["owner_id"], f"Contract active: {c['contract_number']}", f"“{c['title']}” is fully executed.", f"/contracts/{contract_id}")
+    _notify(c["owner_id"], f"Contract active: {c['contract_number']}", f"â€œ{c['title']}â€ is fully executed.", f"/contracts/{contract_id}")
     try:
         from app.modules.integrations import service as integ
         integ.dispatch("contract.activated", "contract", contract_id)
@@ -446,7 +446,7 @@ def _finalize(contract_id, user_id, offline=False):
         pass
 
 
-# ── Renewals ─────────────────────────────────────────────────────────────────
+# â”€â”€ Renewals â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def ensure_alert_rows(contract_id=None):
     where, params = "status = 'active' AND expiry_date IS NOT NULL", []
@@ -487,7 +487,7 @@ def run_renewal_scan() -> dict:
                 auto += 1
             else:
                 execute("UPDATE contracts SET status = 'expired', updated_at = CURRENT_TIMESTAMP WHERE id = ?", (c["id"],))
-                _notify(c["account_owner"], f"Contract expired: {c['contract_number']}", f"{c['company_name']} — {c['title']} has expired.", f"/contracts/{c['id']}")
+                _notify(c["account_owner"], f"Contract expired: {c['contract_number']}", f"{c['company_name']} â€” {c['title']} has expired.", f"/contracts/{c['id']}")
                 expired += 1
             continue
         crossed = [t for t in THRESHOLDS if left <= t]
@@ -501,7 +501,7 @@ def run_renewal_scan() -> dict:
         label = {180: "6-month", 90: "90-day", 60: "60-day", 30: "FINAL 30-day"}[level]
         for uid in _recipients(c, level):
             _notify(uid, f"{label} renewal alert: {c['company_name']}",
-                    f"{c['contract_number']} “{c['title']}” expires {c['expiry_date']} ({left} days). Value {c['currency']} {to_float(c['annual_value']):,.0f}.",
+                    f"{c['contract_number']} â€œ{c['title']}â€ expires {c['expiry_date']} ({left} days). Value {c['currency']} {to_float(c['annual_value']):,.0f}.",
                     f"/contracts/{c['id']}")
             sent += 1
         if level in (60, 30):
@@ -563,3 +563,4 @@ def renewal_dashboard() -> dict:
                                              a.id AS account_id FROM contracts c JOIN accounts a ON a.id = c.account_id
                                       WHERE c.status = 'renewed' ORDER BY c.updated_at DESC LIMIT 15""")
     return buckets
+

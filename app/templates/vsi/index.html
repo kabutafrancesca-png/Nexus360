@@ -37,8 +37,8 @@
 <script>
 const vData = {{ sectors|tojson }};
 new Chart(document.getElementById('sectorChart'),{type:'bar',data:{labels:vData.map(v=>v.vertical),datasets:[
- {label:'ARR (USD)',data:vData.map(v=>v.revenue),backgroundColor:'rgba(255,255,255,0.32)',borderRadius:6},
+ {label:'ARR (ZMW)',data:vData.map(v=>v.revenue),backgroundColor:'rgba(255,255,255,0.32)',borderRadius:6},
  {label:'Weighted pipeline',data:vData.map(v=>v.pipeline),backgroundColor:'#7dd3fc',borderRadius:6}]},
- options:{plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k'}}}}});
+ options:{plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>'K '+(v/1000).toFixed(0)+'k'}}}}});
 </script>
 {% endblock %}

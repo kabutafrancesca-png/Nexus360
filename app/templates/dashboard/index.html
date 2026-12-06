@@ -40,12 +40,12 @@
 const F={{ funnel|tojson }}, M={{ maturity|tojson }}, V={{ variance|tojson }};
 new Chart(document.getElementById('funnelChart'),{type:'bar',data:{labels:F.map(x=>x.stage.replace('_',' ')),datasets:[
  {label:'Total',data:F.map(x=>x.amount),backgroundColor:'rgba(255,255,255,0.30)',borderRadius:6},{label:'Weighted',data:F.map(x=>x.weighted),backgroundColor:'#7dd3fc',borderRadius:6}]},
- options:{indexAxis:'y',scales:{x:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k'}}}}});
+ options:{indexAxis:'y',scales:{x:{ticks:{callback:v=>'K '+(v/1000).toFixed(0)+'k'}}}}});
 const MC={bronze:'#e0a96d',silver:'#c3d4f4',gold:'#ffe680',platinum:'#7dd3fc'};
 new Chart(document.getElementById('matChart'),{type:'doughnut',data:{labels:M.map(x=>x.maturity+' ('+x.deals+')'),datasets:[{data:M.map(x=>x.weighted),backgroundColor:M.map(x=>MC[x.maturity])}]},
  options:{plugins:{legend:{position:'right'}}}});
 new Chart(document.getElementById('fcChart'),{type:'bar',data:{labels:V.map(x=>x.month),datasets:[
  {label:'Forecast (weighted)',data:V.map(x=>x.forecast),backgroundColor:'rgba(255,255,255,0.30)',borderRadius:6},{label:'Delivered (closed-won)',data:V.map(x=>x.delivered),backgroundColor:'#7dd3fc',borderRadius:6}]},
- options:{scales:{y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k'}}}}});
+ options:{scales:{y:{ticks:{callback:v=>'K '+(v/1000).toFixed(0)+'k'}}}}});
 </script>
 {% endblock %}

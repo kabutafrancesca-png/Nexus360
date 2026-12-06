@@ -68,7 +68,7 @@
   <div class="card"><h3>Opportunities</h3>
     <table class="table"><thead><tr><th>Name</th><th>Stage</th><th>Maturity</th><th>Amount</th></tr></thead><tbody>
     {% for o in opps %}<tr><td><a href="{{ url_for('pipeline.opp_detail', opp_id=o.id) }}">{{ o.name }}</a></td><td>{{ o.stage|pretty }}</td>
-      <td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td><td>${{ o.amount|num }}</td></tr>
+      <td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td><td>K {{ o.amount|num }}</td></tr>
     {% else %}<tr><td colspan="4" class="empty">None.</td></tr>{% endfor %}</tbody></table></div>
 </div>
 

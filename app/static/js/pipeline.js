@@ -19,7 +19,7 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const money = (n) => '$' + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  const money = (n) => 'K ' + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
   function showToast(msg, type = 'success') {
     const el = $('pipeline-toast');

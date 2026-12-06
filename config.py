@@ -46,3 +46,6 @@ class Config:
 
     # Scheduled jobs run opportunistically on requests unless disabled (or run `flask jobs-run` from cron)
     AUTO_JOBS = _flag("AUTO_JOBS", "1")
+
+    # Static files: never cache in dev
+    SEND_FILE_MAX_AGE_DEFAULT = 0

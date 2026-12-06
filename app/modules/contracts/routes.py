@@ -1,4 +1,4 @@
-"""Contract Management Lifecycle.  OWNER: Person 5."""
+﻿"""Contract Management Lifecycle.  OWNER: Person 5."""
 import os
 from flask import (Blueprint, render_template, request, redirect, url_for, flash, session, Response,
                    send_file, current_app, abort)
@@ -56,7 +56,7 @@ def new():
             flash(str(e))
             return redirect(url_for("contracts.new"))
         audit("create", "contract", cid, {"title": f.get("title"), "type": f.get("type")})
-        flash("Contract created from template — review the generated text, then submit for review.")
+        flash("Contract created from template â€” review the generated text, then submit for review.")
         return redirect(url_for("contracts.detail", contract_id=cid))
     return render_template("contracts/contract_form.html", title="New Contract", contract=None,
                            preselect=request.args.get("account_id", ""), opp_id=request.args.get("opportunity_id", ""),
@@ -103,14 +103,14 @@ def edit(contract_id):
     if request.method == "POST":
         before = dict(c)
         fields = {k: (request.form.get(k) or None) for k in ("title", "effective_date", "expiry_date", "sla_terms")}
-        fields["currency"] = request.form.get("currency") or "USD"
+        fields["currency"] = request.form.get("currency") or "ZMW"
         if can("view_pricing"):
             fields["annual_value"] = request.form.get("annual_value") or None
             fields["discount_pct"] = request.form.get("discount_pct") or None
         fields["auto_renew"] = bool(request.form.get("auto_renew"))
         try:
             if c["status"] not in service.EDITABLE:
-                raise ValueError("Executed contracts are immutable — use a renewal or addendum.")
+                raise ValueError("Executed contracts are immutable â€” use a renewal or addendum.")
             sets = ", ".join(f"{k} = ?" for k in fields)
             # a changed discount invalidates earlier approval
             reset = ", discount_approved = ?" if str(fields.get("discount_pct") or "") != str(c.get("discount_pct") or "") else ""
@@ -149,7 +149,7 @@ def status(contract_id):
         before = query_one("SELECT status FROM contracts WHERE id = ?", (contract_id,))
         service.set_status(contract_id, new_status, session["user_id"], can("approve_discount"))
         audit("update", "contract", contract_id, {"status": [before["status"], new_status]})
-        flash(f"Status → {new_status.replace('_', ' ')}." + (" Signature requests sent." if new_status == "pending_signature" else ""))
+        flash(f"Status â†’ {new_status.replace('_', ' ')}." + (" Signature requests sent." if new_status == "pending_signature" else ""))
     except (ValueError, LookupError) as e:
         flash(str(e))
     return redirect(url_for("contracts.detail", contract_id=contract_id))
@@ -177,7 +177,7 @@ def renew(contract_id):
     return redirect(url_for("contracts.detail", contract_id=nid))
 
 
-# ── Files ─────────────────────────────────────────────────────────────────────
+# â”€â”€ Files â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @bp.route("/<contract_id>/pdf")
 @login_required
@@ -219,7 +219,7 @@ def file(contract_id):
     return send_file(path, mimetype="application/pdf", download_name=c["pdf_filename"] or "contract.pdf")
 
 
-# ── Signatories & e-signature ─────────────────────────────────────────────────
+# â”€â”€ Signatories & e-signature â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @bp.route("/<contract_id>/signatories", methods=["POST"])
 @capability_required("manage_contracts")
@@ -270,7 +270,7 @@ def sign(token):
             return render_template("contracts/sign_done.html", title="Cannot sign", ok=False, msg=str(e)), 400
         audit("update", "signatory", sig["id"], {"status": "signed", "contract": sig["contract_id"]})
         return render_template("contracts/sign_done.html", title="Signed", ok=True, completed=res["completed"],
-                               msg="Thank you — your signature has been recorded.")
+                               msg="Thank you â€” your signature has been recorded.")
     return render_template("contracts/sign_page.html", title=f"Sign {sig['contract_number']}", sig=sig, state=state,
                            version=service.latest_version(sig["contract_id"]), token=token,
                            others=query_all("SELECT full_name, status, sign_order FROM contract_signatories WHERE contract_id = ? ORDER BY sign_order",
@@ -286,7 +286,7 @@ def sign_decline(token):
     return render_template("contracts/sign_done.html", title="Declined", ok=False, msg="You declined this contract. The account manager has been notified.")
 
 
-# ── API ───────────────────────────────────────────────────────────────────────
+# â”€â”€ API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @bp.route("/api/renewals")
 @login_required
@@ -303,3 +303,4 @@ def api_search():
     rows = service.search(request.args.get("q", ""))
     return api_ok(redact([{k: r[k] for k in ("id", "contract_number", "title", "status", "type", "company_name", "expiry_date", "annual_value")}
                           for r in rows], ["annual_value"]))
+

@@ -14,11 +14,11 @@
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:20px;">
   <div class="card" style="text-align:center;">
     <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Amount</div>
-    <div style="font-size:1.6rem;font-weight:700;color:var(--brand);">{{ '$' ~ ('{:,.0f}'.format(opp.amount or 0)) }}</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--brand);">{{ 'K ' ~ ('{:,.0f}'.format(opp.amount or 0)) }}</div>
   </div>
   <div class="card" style="text-align:center;">
     <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Weighted</div>
-    <div style="font-size:1.6rem;font-weight:700;color:var(--cyan);">${{ "{:,.0f}".format(opp.weighted_amount or 0) }}</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--cyan);">K {{ "{:,.0f}".format(opp.weighted_amount or 0) }}</div>
   </div>
   <div class="card" style="text-align:center;">
     <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;">Win Prob.</div>

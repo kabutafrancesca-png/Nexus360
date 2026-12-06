@@ -47,7 +47,7 @@
 {% if strategic %}<div class="card"><h3>Why strategic score {{ strategic.score }}?</h3>
   {% for p in strategic.parts %}<div class="row between small"><span>{{ p.label }}</span><span>{{ p.points }} / {{ p.max }}</span></div>{% endfor %}</div>{% endif %}
 {% if opps %}<div class="card"><h3>Open opportunities</h3><table class="table"><thead><tr><th>Name</th><th>Product</th><th>Maturity</th><th>Amount</th><th>Close</th></tr></thead><tbody>
-  {% for o in opps %}<tr><td><a href="{{ url_for('pipeline.opp_detail', opp_id=o.id) }}">{{ o.name }}</a></td><td>{{ o.product_name or '—' }}</td><td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td><td>${{ o.amount|num }}</td><td>{{ o.expected_close|d }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  {% for o in opps %}<tr><td><a href="{{ url_for('pipeline.opp_detail', opp_id=o.id) }}">{{ o.name }}</a></td><td>{{ o.product_name or '—' }}</td><td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td><td>K {{ o.amount|num }}</td><td>{{ o.expected_close|d }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>

@@ -1,7 +1,7 @@
 ﻿{% extends "base.html" %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline.css') }}?v=3">
 {% endblock %}
 
 {% block content %}
@@ -25,18 +25,18 @@
 <section class="p3-kpi-grid" id="pipeline-kpis">
   <div class="card p3-kpi">
     <span class="p3-kpi-label">Open Pipeline</span>
-    <strong class="p3-kpi-val" id="kpi-total-pipeline">$0</strong>
+    <strong class="p3-kpi-val" id="kpi-total-pipeline">K 0</strong>
     <span class="p3-kpi-sub" id="kpi-open-count">0 active deals</span>
   </div>
   <div class="card p3-kpi">
     <span class="p3-kpi-label">Weighted Forecast</span>
-    <strong class="p3-kpi-val" id="kpi-weighted-pipeline">$0</strong>
+    <strong class="p3-kpi-val" id="kpi-weighted-pipeline">K 0</strong>
     <span class="p3-kpi-sub">Probability-adjusted</span>
   </div>
   <div class="card p3-kpi">
     <span class="p3-kpi-label">Win Rate</span>
     <strong class="p3-kpi-val" id="kpi-win-rate">0%</strong>
-    <span class="p3-kpi-sub" id="kpi-won-value">$0 closed won</span>
+    <span class="p3-kpi-sub" id="kpi-won-value">K 0 closed won</span>
   </div>
   <div class="card p3-kpi">
     <span class="p3-kpi-label">Dormant Deals (14d+)</span>
