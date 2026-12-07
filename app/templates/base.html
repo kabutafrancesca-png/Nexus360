@@ -5,11 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>{{ title or 'Nexus 360' }} | Infratel</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=3">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/nexus.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nexus.css') }}?v=5">
   {% block head %}{% endblock %}
 </head>
 <body>
+
+{# ── Convenience shorthand ───────────────────────────────── #}
+{% set role = session.get('role','') %}
+{% set is_admin    = role == 'admin' %}
+{% set is_manager  = role in ('admin','sales_manager') %}
+{% set is_am       = role in ('admin','sales_manager','account_manager') %}
+{% set is_seller   = role in ('admin','sales_manager','account_manager','sales_rep') %}
+{% set is_noc      = role == 'noc_liaison' %}
+{% set is_exec     = role == 'executive' %}
+{% set can_export  = can('export_reports') %}
+{% set can_audit   = can('view_audit') %}
 
 <aside class="sidebar">
   <a href="{{ url_for('dashboard.index') }}" class="brand">
@@ -18,44 +29,64 @@
   <span class="brand-label">Nexus 360</span>
 
   <nav>
+
+    {# ── Overview — everyone ─────────────────────────────── #}
     <div class="section">Overview</div>
     <a href="{{ url_for('dashboard.index') }}"
        class="{{ 'active' if request.endpoint == 'dashboard.index' else '' }}">
       📊 Dashboard
     </a>
 
+    {# ── Customers — everyone (noc sees masked PII) ───────── #}
     <div class="section">Customers</div>
     <a href="{{ url_for('cims.index') }}"
        class="{{ 'active' if request.blueprint == 'cims' else '' }}">
-      🏢 Customers (CIMS)
+      🏢 Customers
     </a>
+
+    {# VSI: everyone can view; noc_liaison PII is server-masked #}
     <a href="{{ url_for('vsi.index') }}"
        class="{{ 'active' if request.blueprint == 'vsi' else '' }}">
       🔍 VSI &amp; ABM
     </a>
+
+    {# Cross-sell: everyone views; noc logs usage; am+ runs engine #}
     <a href="{{ url_for('crosssell.index') }}"
        class="{{ 'active' if request.blueprint == 'crosssell' else '' }}">
       💡 Cross-Sell
     </a>
 
+    {# ── Selling — not shown to noc_liaison or executive ─────
+         (noc can't create leads/engagements; exec is read-only) #}
+    {% if is_seller or is_exec %}
     <div class="section">Selling</div>
+
     <a href="{{ url_for('pipeline.index') }}"
        class="{{ 'active' if request.blueprint == 'pipeline' and request.endpoint == 'pipeline.index' else '' }}">
       📈 Pipeline
     </a>
+
+    {# Leads: visible to sellers (all four) — noc/exec excluded #}
+    {% if is_seller %}
     <a href="{{ url_for('pipeline.leads') }}"
-       class="{{ 'active' if request.endpoint == 'pipeline.leads' or request.endpoint == 'pipeline.lead_new' else '' }}">
+       class="{{ 'active' if request.endpoint in ('pipeline.leads','pipeline.lead_new') else '' }}">
       🎯 Leads
     </a>
+    {% endif %}
+
     <a href="{{ url_for('journey.index') }}"
        class="{{ 'active' if request.blueprint == 'journey' and request.endpoint == 'journey.index' else '' }}">
       🗺️ Journey Tracker
     </a>
+
+    {# Tasks: sellers + exec can usefully see tasks assigned to them #}
     <a href="{{ url_for('journey.tasks') }}"
        class="{{ 'active' if request.endpoint == 'journey.tasks' else '' }}">
       ✅ My Tasks
     </a>
+    {% endif %}
 
+    {# ── Contracts — everyone can read; am+ can write ─────── #}
     <div class="section">Contracts</div>
     <a href="{{ url_for('contracts.index') }}"
        class="{{ 'active' if request.blueprint == 'contracts' and request.endpoint == 'contracts.index' else '' }}">
@@ -63,42 +94,66 @@
     </a>
     <a href="{{ url_for('contracts.renewals') }}"
        class="{{ 'active' if request.endpoint == 'contracts.renewals' else '' }}">
-      ♻️ Renewal Health
+      ♻️ Renewals
     </a>
 
-    <div class="section">System</div>
-    <a href="{{ url_for('integrations.index') }}"
-       class="{{ 'active' if request.blueprint == 'integrations' else '' }}">
-      🔗 Integrations
-    </a>
-    <a href="{{ url_for('api.docs') }}"
-       class="{{ 'active' if request.endpoint == 'api.docs' else '' }}">
-      📘 API Docs
-    </a>
-
+    {# ── Notifications bell — sellers + exec #}
+    {% if is_seller or is_exec %}
     <a href="{{ url_for('journey.notifications') }}"
        class="bell {{ 'active' if request.endpoint == 'journey.notifications' else '' }}"
        style="margin-top:10px;">
       🔔 Notifications{% if unread_notifications %}<span class="count">{{ unread_notifications }}</span>{% endif %}
     </a>
+    {% endif %}
 
-    {% if can('view_audit') or can('run_jobs') or session.get('role') == 'admin' %}
+    {# ── System — only shown to admin + manager (integrations) #}
+    {% if is_manager %}
+    <div class="section">System</div>
+    <a href="{{ url_for('integrations.index') }}"
+       class="{{ 'active' if request.blueprint == 'integrations' else '' }}">
+      🔗 Integrations
+    </a>
+    {% if is_admin %}
+    <a href="{{ url_for('integrations.api_keys') }}"
+       class="{{ 'active' if request.endpoint == 'integrations.api_keys' else '' }}">
+      🔑 API Keys
+    </a>
+    {% endif %}
+    {% endif %}
+
+    {# ── Governance — audit: admin + executive; settings: admin only #}
+    {% if can_audit or is_admin %}
     <div class="section">Governance</div>
-    {% if can('view_audit') %}
-    <a href="{{ url_for('admin.audit_log') }}" class="{{ 'active' if request.endpoint == 'admin.audit_log' else '' }}">🧾 Audit Log</a>
+
+    {% if can_audit %}
+    <a href="{{ url_for('admin.audit_log') }}"
+       class="{{ 'active' if request.endpoint == 'admin.audit_log' else '' }}">
+      🧾 Audit Log
+    </a>
     {% endif %}
-    {% if session.get('role') == 'admin' %}
-    <a href="{{ url_for('auth.admin_users') }}" class="{{ 'active' if request.endpoint == 'auth.admin_users' else '' }}">👥 User Management</a>
-    <a href="{{ url_for('admin.settings') }}" class="{{ 'active' if request.endpoint == 'admin.settings' else '' }}">⚙️ Settings &amp; Jobs</a>
-    <a href="{{ url_for('admin.retention') }}" class="{{ 'active' if request.endpoint == 'admin.retention' else '' }}">🗄️ Data Retention</a>
+
+    {% if is_admin %}
+    <a href="{{ url_for('auth.admin_users') }}"
+       class="{{ 'active' if request.endpoint == 'auth.admin_users' else '' }}">
+      👥 User Management
+    </a>
+    <a href="{{ url_for('admin.settings') }}"
+       class="{{ 'active' if request.endpoint == 'admin.settings' else '' }}">
+      ⚙️ Settings &amp; Jobs
+    </a>
+    <a href="{{ url_for('admin.retention') }}"
+       class="{{ 'active' if request.endpoint == 'admin.retention' else '' }}">
+      🗄️ Data Retention
+    </a>
     {% endif %}
     {% endif %}
+
   </nav>
 
   <div class="user">
     <strong>{{ session.get('full_name') }}</strong><br>
-    <span style="font-size:.78rem; opacity:.7;">{{ session.get('role','').replace('_',' ') }}</span><br>
-    <div style="margin-top:6px; display:flex; gap:10px; font-size:.8rem;">
+    <span style="font-size:.78rem;opacity:.7;">{{ role.replace('_',' ').title() }}</span><br>
+    <div style="margin-top:6px;display:flex;gap:10px;font-size:.8rem;">
       <a href="{{ url_for('auth.change_password') }}">Change PW</a>
       <a href="{{ url_for('auth.logout') }}" style="color:var(--accent);">Logout</a>
     </div>
@@ -112,16 +167,14 @@
   {% block content %}{% endblock %}
 </main>
 
-<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/api.js') }}?v=5"></script>
 <script>
-  // dark-theme defaults for any page that loads Chart.js
   if (window.Chart) {
     Chart.defaults.color = '#c3d4f4';
     Chart.defaults.borderColor = 'rgba(255,255,255,0.10)';
-    Chart.defaults.font.family = "system-ui, 'Segoe UI', Roboto, sans-serif";
+    Chart.defaults.font.family = "system-ui,'Segoe UI',Roboto,sans-serif";
   }
 </script>
 {% block scripts %}{% endblock %}
-
 </body>
 </html>

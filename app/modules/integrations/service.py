@@ -54,18 +54,43 @@ def _record_comm(channel, direction, to, subject, body, status, account_id, cont
 
 
 def send_email(to, subject, body, account_id=None, contact_id=None, opportunity_id=None, user_id=None, log=True) -> str:
+    """Send an email via SMTP (supports Gmail App Passwords).
+
+    Gmail setup:
+      SMTP_HOST=smtp.gmail.com
+      SMTP_PORT=587          → STARTTLS  (recommended)
+      SMTP_PORT=465          → implicit SSL
+      SMTP_USER=you@gmail.com
+      SMTP_PASSWORD=xxxx xxxx xxxx xxxx   (16-char App Password)
+      SMTP_FROM=you@gmail.com
+    """
     cfg = current_app.config
     status = "simulated"
     if cfg.get("SMTP_HOST"):
         try:
             msg = EmailMessage()
-            msg["From"], msg["To"], msg["Subject"] = cfg["SMTP_FROM"], to, subject
+            msg["From"]    = cfg.get("SMTP_FROM") or cfg.get("SMTP_USER", "")
+            msg["To"]      = to
+            msg["Subject"] = subject
             msg.set_content(body)
-            with smtplib.SMTP(cfg["SMTP_HOST"], cfg["SMTP_PORT"], timeout=10) as s:
-                s.starttls()
-                if cfg.get("SMTP_USER"):
-                    s.login(cfg["SMTP_USER"], cfg["SMTP_PASSWORD"] or "")
-                s.send_message(msg)
+            port = int(cfg.get("SMTP_PORT") or 587)
+            if port == 465:
+                # Implicit TLS (SSL) — Gmail alternate port
+                import ssl as _ssl
+                ctx = _ssl.create_default_context()
+                with smtplib.SMTP_SSL(cfg["SMTP_HOST"], port, context=ctx, timeout=15) as s:
+                    if cfg.get("SMTP_USER"):
+                        s.login(cfg["SMTP_USER"], cfg.get("SMTP_PASSWORD") or "")
+                    s.send_message(msg)
+            else:
+                # STARTTLS — Gmail port 587 (default)
+                with smtplib.SMTP(cfg["SMTP_HOST"], port, timeout=15) as s:
+                    s.ehlo()
+                    s.starttls()
+                    s.ehlo()
+                    if cfg.get("SMTP_USER"):
+                        s.login(cfg["SMTP_USER"], cfg.get("SMTP_PASSWORD") or "")
+                    s.send_message(msg)
             status = "sent"
         except Exception as e:
             status = "failed"
