@@ -9,12 +9,12 @@
     <a class="btn btn-outline" href="{{ url_for('dashboard.export_csv', name='crosssell') }}">⬇ Cross-sell CSV</a></div>{% endif %}</div>
 
 <div class="kpis">
-  <div class="card kpi"><div class="label">Contracted ARR</div><div class="value" style="font-size:1.5rem">{{ money(k.arr) }}</div><div class="sub">{{ k.accounts }} accounts</div></div>
-  <div class="card kpi"><div class="label">Open pipeline</div><div class="value" style="font-size:1.5rem">{{ money(k.pipeline_total) }}</div><div class="sub">{{ k.open_deals }} deals · weighted {{ money(k.pipeline_weighted) }}</div></div>
+  {% if can('view_pricing') %}<div class="card kpi"><div class="label">Contracted ARR</div><div class="value" style="font-size:1.5rem">{{ money(k.arr) }}</div><div class="sub">{{ k.accounts }} accounts</div></div>{% endif %}
+  {% if can('view_pricing') %}<div class="card kpi"><div class="label">Open pipeline</div><div class="value" style="font-size:1.5rem">{{ money(k.pipeline_total) }}</div><div class="sub">{{ k.open_deals }} deals · weighted {{ money(k.pipeline_weighted) }}</div></div>{% endif %}
   <div class="card kpi"><div class="label">Win rate</div><div class="value">{{ k.win_rate }}%</div></div>
   <div class="card kpi {{ 'alert' if k.at_risk }}"><div class="label">Accounts at risk</div><div class="value">{{ k.at_risk }}</div></div>
-  <div class="card kpi {{ 'alert' if k.renewals_90 }}"><div class="label">Renewals ≤ 90 days</div><div class="value">{{ k.renewals_90 }}</div><div class="sub">{{ money(k.renewals_90_value) }}</div></div>
-  <div class="card kpi"><div class="label">Cross-sell opportunity</div><div class="value" style="font-size:1.5rem">{{ money(k.crosssell_expected) }}</div><div class="sub">{{ k.crosssell_open }} recommendations</div></div>
+  <div class="card kpi {{ 'alert' if k.renewals_90 }}"><div class="label">Renewals ≤ 90 days</div><div class="value">{{ k.renewals_90 }}</div>{% if can('view_pricing') %}<div class="sub">{{ money(k.renewals_90_value) }}</div>{% endif %}</div>
+  {% if can('view_pricing') %}<div class="card kpi"><div class="label">Cross-sell opportunity</div><div class="value" style="font-size:1.5rem">{{ money(k.crosssell_expected) }}</div><div class="sub">{{ k.crosssell_open }} recommendations</div></div>{% endif %}
 </div>
 
 <div class="grid" style="grid-template-columns:1fr 1fr">
@@ -29,7 +29,7 @@
     <td>{% if v.variance is not none %}<span class="trend {{ 'up' if v.variance>=0 else 'down' }}">{{ money(v.variance) }} ({{ v.variance_pct }}%)</span>{% else %}<span class="muted small">{{ 'pending' if v.future or v.current else '—' }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 
 <div class="grid" style="grid-template-columns:repeat(3,1fr)">
-  <div class="card"><h3>⏳ Renewals due (90 days)</h3>{% for r in renewals %}<div class="small" style="margin-bottom:6px"><a href="{{ url_for('contracts.detail', contract_id=r.id) }}">{{ r.contract_number }}</a> · {{ r.company_name }}<div class="muted">{{ r.expiry_date|d }} · {{ money(r.annual_value) }}</div></div>{% else %}<p class="muted small">None.</p>{% endfor %}
+  <div class="card"><h3>⏳ Renewals due (90 days)</h3>{% for r in renewals %}<div class="small" style="margin-bottom:6px"><a href="{{ url_for('contracts.detail', contract_id=r.id) }}">{{ r.contract_number }}</a> · {{ r.company_name }}<div class="muted">{{ r.expiry_date|d }}{% if can('view_pricing') %} · {{ money(r.annual_value) }}{% endif %}</div></div>{% else %}<p class="muted small">None.</p>{% endfor %}
     <a class="small" href="{{ url_for('contracts.renewals') }}">Renewal health →</a></div>
   <div class="card"><h3>⚠️ Accounts at risk</h3>{% for a in at_risk %}<div class="row between small" style="margin-bottom:6px"><a href="{{ url_for('cims.account_detail', account_id=a.id) }}">{{ a.company_name }}</a><span>health {{ a.health_score }}</span></div>{% else %}<p class="muted small">None 🎉</p>{% endfor %}</div>
   <div class="card"><h3>📋 Actions</h3>{% for t in tasks %}<div class="small" style="margin-bottom:6px">{{ t.title }}<div class="muted"><span class="badge {{ t.status }}">{{ t.status }}</span> {{ t.company_name or '' }} · due {{ t.due_at|d }}</div></div>{% else %}<p class="muted small">All clear.</p>{% endfor %}</div>

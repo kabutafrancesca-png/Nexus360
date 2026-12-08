@@ -8,17 +8,17 @@
 <div class="card"><div class="row between"><h3 style="margin:0">Sector Performance Heatmap</h3>
   <div class="legend">worse <i style="background:hsl(0,62%,80%)"></i><i style="background:hsl(60,62%,80%)"></i><i style="background:hsl(120,62%,80%)"></i> better</div></div>
   <p class="muted small">Four dimensions per vertical — Revenue, Pipeline Velocity, Churn Risk (lower is better), Expansion Potential. Colour is relative across verticals.</p>
-  <table class="heat"><thead><tr><th style="text-align:left">Vertical</th><th>Revenue</th><th>Pipeline velocity</th><th>Churn risk</th><th>Expansion potential</th></tr></thead><tbody>
+  <table class="heat"><thead><tr><th style="text-align:left">Vertical</th>{% if can('view_pricing') %}<th>Revenue</th><th>Pipeline velocity</th>{% endif %}<th>Churn risk</th><th>Expansion potential</th></tr></thead><tbody>
   {% for s in sectors %}<tr><td class="name">{{ s.vertical }}<div class="muted small">{{ s.accounts }} accounts</div></td>
-    <td class="cell" {{ cell(s.heat_revenue) }}>{{ money(s.revenue) }}<span class="sub">{{ s.share }}% of total</span></td>
-    <td class="cell" {{ cell(s.heat_velocity) }}>{{ money(s.velocity) }}/day<span class="sub">{{ s.open_deals }} open · ~{{ s.cycle_days }}d cycle</span></td>
+    {% if can('view_pricing') %}<td class="cell" {{ cell(s.heat_revenue) }}>{{ money(s.revenue) }}<span class="sub">{{ s.share }}% of total</span></td>
+    <td class="cell" {{ cell(s.heat_velocity) }}>{{ money(s.velocity) }}/day<span class="sub">{{ s.open_deals }} open · ~{{ s.cycle_days }}d cycle</span></td>{% endif %}
     <td class="cell" {{ cell(s.heat_churn) }}>{{ s.churn_risk }}<span class="sub">avg health {{ s.health }}</span></td>
     <td class="cell" {{ cell(s.heat_expansion) }}>{{ money(s.expansion) }}<span class="sub">recs + white space</span></td></tr>{% endfor %}</tbody></table></div>
 
 <div class="grid" style="grid-template-columns:1fr 1fr">
   <div class="card"><h3>Revenue contribution ranking</h3>
-    <table class="table"><thead><tr><th>#</th><th>Vertical</th><th>ARR</th><th>Share</th><th>Trend</th></tr></thead><tbody>
-    {% for s in sectors %}<tr><td><strong>{{ s.rank }}</strong></td><td>{{ s.vertical }}</td><td>{{ money(s.revenue) }}</td>
+    <table class="table"><thead><tr><th>#</th><th>Vertical</th>{% if can('view_pricing') %}<th>ARR</th>{% endif %}<th>Share</th><th>Trend</th></tr></thead><tbody>
+    {% for s in sectors %}<tr><td><strong>{{ s.rank }}</strong></td><td>{{ s.vertical }}</td>{% if can('view_pricing') %}<td>{{ money(s.revenue) }}</td>{% endif %}
       <td><div class="row"><div class="bar" style="width:70px"><span style="width:{{ s.share }}%"></span></div>{{ s.share }}%</div></td>
       <td>{% if s.trend=='growing' %}<span class="trend up">▲ growing {{ s.trend_delta }}%</span>{% elif s.trend=='declining' %}<span class="trend down">▼ declining {{ s.trend_delta }}%</span>
           {% elif s.trend=='stable' %}<span class="trend flat">▬ stable</span>{% else %}<span class="muted small">no baseline yet</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
@@ -27,10 +27,10 @@
 
 <div class="card"><h3>Top accounts by strategic value</h3>
   <p class="muted small">Score (0–100) = contracted revenue 40 + growth trajectory 20 + multi-product adoption 20 + engagement depth 20. Open an account map for the breakdown.</p>
-  <table class="table"><thead><tr><th>#</th><th>Account</th><th>Vertical</th><th>Tier</th><th>Strategic score</th><th>ARR</th><th>Health</th><th>Open deals</th><th></th></tr></thead><tbody>
+  <table class="table"><thead><tr><th>#</th><th>Account</th><th>Vertical</th><th>Tier</th><th>Strategic score</th>{% if can('view_pricing') %}<th>ARR</th>{% endif %}<th>Health</th><th>Open deals</th><th></th></tr></thead><tbody>
   {% for a in top_accs %}<tr><td>{{ loop.index }}</td><td><strong>{{ a.company_name }}</strong></td><td>{{ a.vertical or '—' }}</td><td><span class="badge">{{ a.tier }}</span></td>
     <td><div class="row"><div class="bar good" style="width:70px"><span style="width:{{ a.strategic_score }}%"></span></div><strong>{{ '%.0f'|format(a.strategic_score or 0) }}</strong></div></td>
-    <td>{{ money(a.contracted_revenue) }}</td><td>{{ a.health_score }}</td><td>{{ a.open_opps }}</td>
+    {% if can('view_pricing') %}<td>{{ money(a.contracted_revenue) }}</td>{% endif %}<td>{{ a.health_score }}</td><td>{{ a.open_opps }}</td>
     <td><a class="btn btn-outline sm" href="{{ url_for('vsi.account_map', account_id=a.id) }}">Account map</a></td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}
 {% block scripts %}

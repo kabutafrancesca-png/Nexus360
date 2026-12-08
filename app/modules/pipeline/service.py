@@ -365,7 +365,8 @@ def create_lead(data: dict, owner_id=None) -> dict:
     return query_one("SELECT * FROM leads WHERE id = ?", (lead_id,))
 
 
-def convert_lead(lead_id: str, user_id=None, amount: float = 0, tier: str = "standard") -> dict:
+def convert_lead(lead_id: str, user_id=None, amount: float = 0, tier: str = "standard",
+                 opportunity_name: str = None, stage: str = "qualification") -> dict:
     """Lead → Account (+ primary contact) + Opportunity.  Keeps leads and pipeline separate."""
     lead = query_one("SELECT * FROM leads WHERE id = ?", (str(lead_id),))
     if not lead:
@@ -373,6 +374,9 @@ def convert_lead(lead_id: str, user_id=None, amount: float = 0, tier: str = "sta
     if lead["status"] == "converted":
         raise ValueError("Lead already converted")
     acc_id = str(uuid.uuid4())
+    opp_name = (opportunity_name or "").strip() or f"{lead['company_name']} — new business"
+    if stage not in OPP_STAGES:
+        stage = "qualification"
     with transaction():
         execute(
             """INSERT INTO accounts (id, company_name, vertical_id, tier, status, owner_id)
@@ -384,7 +388,7 @@ def convert_lead(lead_id: str, user_id=None, amount: float = 0, tier: str = "sta
                    VALUES (?,?,?,?,?,?)""",
                 (str(uuid.uuid4()), acc_id, lead["contact_name"], lead.get("contact_email"),
                  lead.get("contact_phone"), "champion"))
-        opp = create_opportunity(acc_id, f"{lead['company_name']} — new business", amount=amount,
+        opp = create_opportunity(acc_id, opp_name, amount=amount, stage=stage,
                                  lead_id=lead_id, owner_id=user_id or lead["owner_id"],
                                  reason="lead converted", changed_by=user_id)
         execute("UPDATE leads SET status = ?, converted_account_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",

@@ -67,7 +67,13 @@ def lead_status(lead_id):
 @capability_required("manage_pipeline")
 def lead_convert(lead_id):
     try:
-        res = service.convert_lead(lead_id, session.get("user_id"), amount=request.form.get("amount") or 0)
+        res = service.convert_lead(
+            lead_id,
+            session.get("user_id"),
+            amount=request.form.get("amount") or 0,
+            opportunity_name=request.form.get("opportunity_name") or None,
+            stage=request.form.get("stage") or "qualification",
+        )
     except LookupError:
         return "Not found", 404
     except ValueError as e:

@@ -371,9 +371,20 @@
       </div>
       <div class="field">
         <label for="login-password">Password</label>
-        <input id="login-password" name="password" type="password"
-               placeholder="Enter your password"
-               required autocomplete="current-password">
+        <div style="position:relative;">
+          <input id="login-password" name="password" type="password"
+                 placeholder="Enter your password"
+                 required autocomplete="current-password"
+                 style="padding-right:46px;">
+          <button type="button" id="toggle-pw"
+                  onclick="togglePassword()"
+                  style="position:absolute;right:14px;top:50%;transform:translateY(-50%);
+                         background:none;border:none;cursor:pointer;padding:0;
+                         color:rgba(200,220,255,0.45);font-size:1.1rem;line-height:1;"
+                  aria-label="Show password">
+            👁
+          </button>
+        </div>
       </div>
       <button class="submit-btn" type="submit">Sign in →</button>
     </form>
@@ -426,6 +437,18 @@
     t = setInterval(() => show(cur + 1), 6000);
   }));
 })();
+
+function togglePassword() {
+  const inp = document.getElementById('login-password');
+  const btn = document.getElementById('toggle-pw');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    btn.style.color = 'rgba(200,220,255,0.90)';
+  } else {
+    inp.type = 'password';
+    btn.style.color = 'rgba(200,220,255,0.45)';
+  }
+}
 </script>
 </body>
 </html>

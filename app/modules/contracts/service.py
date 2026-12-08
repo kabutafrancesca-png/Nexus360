@@ -262,6 +262,47 @@ def _notify(user_id, title, body, link):
                 (str(uuid.uuid4()), user_id, title, body, link, False))
 
 
+def _notify_customer_submission(contract_id: str, c: dict, user_id):
+    """Email the account's primary contact when a contract is submitted for review."""
+    try:
+        from app.modules.integrations import service as integ
+        contact = query_one(
+            """SELECT id, full_name, email FROM contacts
+               WHERE account_id = ? AND email IS NOT NULL
+               ORDER BY CASE decision_role WHEN 'economic_buyer' THEN 0
+                                           WHEN 'champion' THEN 1 ELSE 2 END
+               LIMIT 1""",
+            (c["account_id"],))
+        if not contact or not contact["email"]:
+            return
+        acc = query_one("SELECT company_name FROM accounts WHERE id = ?", (c["account_id"],))
+        sender = query_one("SELECT full_name FROM users WHERE id = ?", (user_id,)) if user_id else None
+        sender_name = (sender or {}).get("full_name") or "Infratel"
+        company = (acc or {}).get("company_name") or "your organisation"
+        subject = f"Contract submitted for review: {c['contract_number']} — {c['title']}"
+        body = (
+            f"Dear {contact['full_name']},\n\n"
+            f"We are pleased to inform you that the following contract has been submitted for review:\n\n"
+            f"  Contract: {c['contract_number']} — {c['title']}\n"
+            f"  Account:  {company}\n\n"
+            f"Our team will complete the internal review shortly. Once approved, the contract will be "
+            f"sent to you for signature and you will receive a separate email with a secure signing link.\n\n"
+            f"If you have any questions in the meantime, please do not hesitate to contact us.\n\n"
+            f"Kind regards,\n{sender_name}\nInfratel"
+        )
+        integ.send_email(
+            subject=subject,
+            to=contact["email"],
+            body=body,
+            account_id=c["account_id"],
+            contact_id=contact["id"],
+            user_id=user_id,
+            log=True,
+        )
+    except Exception:
+        pass   # never block the status transition over a notification failure
+
+
 def set_status(contract_id: str, new_status: str, user_id, can_approve_discount=False) -> str:
     c = query_one("SELECT * FROM contracts WHERE id = ?", (contract_id,))
     if not c:
@@ -276,6 +317,8 @@ def set_status(contract_id: str, new_status: str, user_id, can_approve_discount=
             raise ValueError("Discount requires sales-manager approval before the contract can be sent for signature")
     with transaction():
         execute("UPDATE contracts SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (new_status, contract_id))
+        if new_status == "in_review":
+            _notify_customer_submission(contract_id, c, user_id)
         if new_status == "pending_signature":
             execute("""UPDATE contract_signatories SET status = 'pending', notified_at = NULL, expires_at = NULL, decline_reason = NULL
                        WHERE contract_id = ? AND status IN ('declined','expired')""", (contract_id,))

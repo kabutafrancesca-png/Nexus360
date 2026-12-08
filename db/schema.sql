@@ -313,7 +313,7 @@ CREATE TABLE contracts (
   effective_date  DATE,
   expiry_date     DATE,
   annual_value    NUMERIC(14,2),                 -- ACV
-  currency        TEXT NOT NULL DEFAULT 'USD',
+  currency        TEXT NOT NULL DEFAULT 'ZMW',
   current_version INT NOT NULL DEFAULT 1,
   pdf_path        TEXT,                          -- Supabase Storage path or local uploads/ path
   erp_ref         TEXT,                          -- ERP billing reference

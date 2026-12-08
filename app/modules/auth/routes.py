@@ -80,7 +80,10 @@ def login():
 @bp.route("/logout")
 def logout():
     if session.get("user_id"):
-        audit("logout", "user", session["user_id"])
+        try:
+            audit("logout", "user", session["user_id"])
+        except Exception:
+            pass  # stale session after a DB reset — still clear and redirect
     session.clear()
     return redirect(url_for("auth.login"))
 

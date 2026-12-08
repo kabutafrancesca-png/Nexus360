@@ -21,6 +21,30 @@
     <td class="small">{% for s in r.signals|fromjson %}<div>• {{ s }}</div>{% endfor %}</td></tr>
   {% else %}<tr><td colspan="8" class="empty">No open recommendations. Run the engine.</td></tr>{% endfor %}</tbody></table></div>
 
+{% if no_recs %}
+<div class="card">
+  <h3>Accounts with no recommendations yet</h3>
+  <p class="muted small">These accounts have no active services or usage data recorded — the engine cannot generate signals for them yet. Add services or log usage to unlock recommendations.</p>
+  <table class="table">
+    <thead><tr><th>Account</th><th></th></tr></thead>
+    <tbody>
+    {% for a in no_recs %}
+    <tr>
+      <td><a href="{{ url_for('crosssell.account_view', account_id=a.id) }}"><strong>{{ a.company_name }}</strong></a></td>
+      <td>
+        {% if can('run_crosssell') %}
+        <form method="post" action="{{ url_for('crosssell.run_engine', account_id=a.id) }}" style="display:inline;">
+          <button class="btn btn-outline sm" style="font-size:.78rem;padding:3px 10px;">⚡ Run engine</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
 <div class="card"><h3>Signal rules</h3><table class="table"><thead><tr><th>Rule</th><th>Recommended expansion</th><th>Signal strength</th><th>Prior</th></tr></thead><tbody>
   {% for r in rules %}<tr><td class="small">{{ r.label }}</td><td>{{ r.product }}</td><td>{{ r.level }}</td><td>{{ (r.prior*100)|round|int }}%</td></tr>{% endfor %}</tbody></table>
   <p class="muted small">Priors are updated with adoption by similar accounts and with accept / convert / dismiss history, so probabilities improve as the platform is used.</p></div>

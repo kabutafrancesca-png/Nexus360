@@ -19,7 +19,7 @@
 </form>
 <div class="card flat">
 <table class="table">
-  <thead><tr><th>Company</th><th>Vertical</th><th>Tier</th><th>Region</th><th>Status</th><th>Health</th><th>ARR (USD)</th><th>Data class</th></tr></thead>
+  <thead><tr><th>Company</th><th>Vertical</th><th>Tier</th><th>Region</th><th>Status</th><th>Health</th>{% if can('view_pricing') %}<th>ARR (K)</th>{% endif %}<th>Data class</th></tr></thead>
   <tbody>
   {% for a in accounts %}
   <tr>
@@ -27,7 +27,7 @@
     <td>{{ a.vertical or '—' }}</td><td><span class="badge">{{ a.tier }}</span></td><td>{{ a.region or '—' }}</td>
     <td><span class="badge {{ a.status }}">{{ a.status|pretty }}</span></td>
     <td><div class="row"><div class="bar {{ 'bad' if a.health_score<50 else 'warn' if a.health_score<70 else 'good' }}" style="width:60px"><span style="width:{{ a.health_score }}%"></span></div>{{ a.health_score }}</div></td>
-    <td>{{ money(a.contracted_revenue) }}</td>
+    {% if can('view_pricing') %}<td>{{ money(a.contracted_revenue) }}</td>{% endif %}
     <td><span class="badge {{ a.data_class }}">{{ a.data_class|pretty }}</span></td>
   </tr>
   {% else %}<tr><td colspan="8" class="empty">No accounts match.</td></tr>{% endfor %}

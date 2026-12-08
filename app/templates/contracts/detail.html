@@ -10,7 +10,7 @@
 
 <div class="kpis">
   <div class="card kpi"><div class="label">Annual value</div><div class="value" style="font-size:1.4rem">{{ money(c.annual_value) }}</div>
-    <div class="sub">{% if c.discount_pct %}{{ money(c.discount_pct, decimals=1, prefix='') ~ '%' if can('view_pricing') else 'discount restricted' }} discount · {{ 'approved' if c.discount_approved else 'awaiting approval' }}{% endif %}</div></div>
+    <div class="sub">{% if c.discount_pct and can('view_pricing') %}{{ money(c.discount_pct, decimals=1, prefix='') }}% discount · {{ 'approved' if c.discount_approved else 'awaiting approval' }}{% endif %}</div></div>
   <div class="card kpi"><div class="label">Effective</div><div class="value" style="font-size:1.2rem">{{ c.effective_date|d }}</div></div>
   <div class="card kpi"><div class="label">Expiry</div><div class="value" style="font-size:1.2rem">{{ c.expiry_date|d }}</div><div class="sub">{{ 'auto-renews' if c.auto_renew }}</div></div>
   <div class="card kpi"><div class="label">Template</div><div class="value" style="font-size:1rem">{{ c.template_name or 'blank' }}</div></div>
@@ -28,7 +28,7 @@
 
 <div class="card"><h3>E-signature routing <span class="muted small">(same order = parallel · ascending order = sequential)</span></h3>
   <table class="table"><thead><tr><th>Order</th><th>Signatory</th><th>Status</th><th>Signed</th><th>Expires</th><th></th></tr></thead><tbody>
-  {% for s in sigs %}<tr><td>{{ s.sign_order }}</td><td><strong>{{ s.full_name }}</strong><div class="small muted">{{ pii(s.email) }}</div></td>
+  {% for s in sigs %}<tr><td>{{ s.sign_order }}</td><td><strong>{{ s.full_name }}</strong><div class="small muted">{% if can('view_pii') %}{{ s.email }}{% endif %}</div></td>
     <td><span class="badge {{ s.status }}">{{ s.status }}</span>{% if s.status=='pending' and c.status=='pending_signature' %}<span class="small muted"> {{ 'awaiting signature' if s.sign_order==current_group else 'waiting for earlier signers' }}</span>{% endif %}
       {% if s.decline_reason %}<div class="small">“{{ s.decline_reason }}”</div>{% endif %}</td>
     <td>{{ s.signed_at|dt }}</td><td>{{ s.expires_at|dt if s.status=='pending' else '—' }}</td>

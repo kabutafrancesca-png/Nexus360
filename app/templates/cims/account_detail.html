@@ -4,8 +4,7 @@
   <strong>{{ c.full_name }}</strong> <span class="muted small">{{ c.job_title or '' }}</span>
   <span class="badge">{{ c.decision_role|pretty }}</span><span class="badge {{ c.sentiment }}">{{ c.sentiment }}</span>
   <div class="small muted">
-    {% if can('view_pii') %}{% if c.email %}✉ {{ c.email }}{% endif %} {% if c.phone %}· <a href="tel:{{ c.phone }}">📞 {{ c.phone }}</a>{% endif %}
-    {% else %}contact details restricted{% endif %}
+    {% if can('view_pii') %}{% if c.email %}✉ {{ c.email }}{% endif %} {% if c.phone %}· <a href="tel:{{ c.phone }}">📞 {{ c.phone }}</a>{% endif %}{% endif %}
     {% if c.last_interaction_at %}· last interaction {{ c.last_interaction_at|d }}{% endif %}
     {% if can('edit_accounts') %}· <a href="#" onclick="editContact({{ c|tojson|forceescape }});return false;">edit</a>{% endif %}
   </div>
@@ -34,7 +33,7 @@
 
 <div class="kpis">
   <div class="card kpi"><div class="label">Health score</div><div class="value">{{ account.health_score }}</div><div class="sub">{{ health.status_reason if health else '' }}</div></div>
-  <div class="card kpi"><div class="label">ARR</div><div class="value" style="font-size:1.4rem">{{ money(account.contracted_revenue) }}</div></div>
+  {% if can('view_pricing') %}<div class="card kpi"><div class="label">ARR</div><div class="value" style="font-size:1.4rem">{{ money(account.contracted_revenue) }}</div></div>{% endif %}
   <div class="card kpi"><div class="label">Open opportunities</div><div class="value">{{ opps|rejectattr('stage','in',['closed_won','closed_lost'])|list|length }}</div></div>
   <div class="card kpi {{ 'alert' if actions|length }}"><div class="label">Outstanding actions</div><div class="value">{{ actions|length }}</div></div>
   <div class="card kpi"><div class="label">Strategic score</div><div class="value">{{ '%.0f'|format(account.strategic_score or 0) }}</div><div class="sub">VSI ranking</div></div>
@@ -62,20 +61,20 @@
 
 <div class="grid" style="grid-template-columns:1fr 1fr;">
   <div class="card"><h3>Current services</h3>
-    <table class="table"><thead><tr><th>Product</th><th>Category</th><th>Monthly</th><th>Since</th></tr></thead><tbody>
-    {% for s in services %}<tr><td>{{ s.product_name }}</td><td>{{ s.category or '—' }}</td><td>{{ money(s.monthly_value) }}</td><td>{{ s.started_on|d }}</td></tr>
+    <table class="table"><thead><tr><th>Product</th><th>Category</th>{% if can('view_pricing') %}<th>Monthly</th>{% endif %}<th>Since</th></tr></thead><tbody>
+    {% for s in services %}<tr><td>{{ s.product_name }}</td><td>{{ s.category or '—' }}</td>{% if can('view_pricing') %}<td>{{ money(s.monthly_value) }}</td>{% endif %}<td>{{ s.started_on|d }}</td></tr>
     {% else %}<tr><td colspan="4" class="empty">No active services.</td></tr>{% endfor %}</tbody></table></div>
   <div class="card"><h3>Opportunities</h3>
-    <table class="table"><thead><tr><th>Name</th><th>Stage</th><th>Maturity</th><th>Amount</th></tr></thead><tbody>
+    <table class="table"><thead><tr><th>Name</th><th>Stage</th><th>Maturity</th>{% if can('view_pricing') %}<th>Amount</th>{% endif %}</tr></thead><tbody>
     {% for o in opps %}<tr><td><a href="{{ url_for('pipeline.opp_detail', opp_id=o.id) }}">{{ o.name }}</a></td><td>{{ o.stage|pretty }}</td>
-      <td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td><td>K {{ o.amount|num }}</td></tr>
+      <td><span class="badge {{ o.maturity }}">{{ o.maturity }}</span></td>{% if can('view_pricing') %}<td>K {{ o.amount|num }}</td>{% endif %}</tr>
     {% else %}<tr><td colspan="4" class="empty">None.</td></tr>{% endfor %}</tbody></table></div>
 </div>
 
 <div class="card"><h3>Contracts &amp; renewal dates</h3>
-  <table class="table"><thead><tr><th>Ref</th><th>Title</th><th>Status</th><th>Expiry</th><th>ACV</th></tr></thead><tbody>
+  <table class="table"><thead><tr><th>Ref</th><th>Title</th><th>Status</th><th>Expiry</th>{% if can('view_pricing') %}<th>ACV</th>{% endif %}</tr></thead><tbody>
   {% for c in contracts %}<tr><td><a href="{{ url_for('contracts.detail', contract_id=c.id) }}">{{ c.contract_number }}</a></td><td>{{ c.title }}</td>
-    <td><span class="badge {{ c.status }}">{{ c.status|pretty }}</span></td><td>{{ c.expiry_date|d }}</td><td>{{ money(c.annual_value) }}</td></tr>
+    <td><span class="badge {{ c.status }}">{{ c.status|pretty }}</span></td><td>{{ c.expiry_date|d }}</td>{% if can('view_pricing') %}<td>{{ money(c.annual_value) }}</td>{% endif %}</tr>
   {% else %}<tr><td colspan="5" class="empty">No contracts.</td></tr>{% endfor %}</tbody></table></div>
 
 <div class="card"><h3>Historical engagement timeline</h3>

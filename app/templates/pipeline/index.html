@@ -177,16 +177,13 @@
         </label>
       </div>
       <div class="p3-form-row">
-        <label>Deal Amount (USD) *
+        <label>Deal Amount (K) *
           <input type="number" id="opp-amount" min="0" step="100" value="50000" required>
         </label>
         <label>Expected Close Date
           <input type="date" id="opp-close">
         </label>
       </div>
-      <label>Owner
-        <select id="opp-owner"></select>
-      </label>
       <div class="p3-modal-foot">
         <button class="btn btn-outline" data-close="modal-opp" type="button">Cancel</button>
         <button class="btn" type="submit">Save Opportunity</button>
@@ -275,14 +272,7 @@
           </select>
         </label>
       </div>
-      <div class="p3-form-row">
-        <label>Lead Score (0-100)
-          <input type="number" id="lead-score" min="0" max="100" value="50">
-        </label>
-        <label>Owner
-          <select id="lead-owner"></select>
-        </label>
-      </div>
+
       <label>Notes
         <textarea id="lead-notes" rows="2" placeholder="Qualification notes..."></textarea>
       </label>
@@ -324,21 +314,21 @@
       <label>Opportunity Name *
         <input type="text" id="convert-opp-name" required>
       </label>
+      <label>Estimated Value (K) *
+        <input type="number" id="convert-amount" min="0" step="100" value="75000" required>
+      </label>
       <div class="p3-form-row">
         <label>Product
           <select id="convert-product"><option value="">-- Optional --</option></select>
         </label>
-        <label>Estimated Value (USD) *
-          <input type="number" id="convert-amount" min="0" step="100" value="75000" required>
+        <label>Initial Stage
+          <select id="convert-stage">
+            <option value="qualification">Qualification</option>
+            <option value="discovery">Discovery</option>
+            <option value="proposal">Proposal</option>
+          </select>
         </label>
       </div>
-      <label>Initial Stage
-        <select id="convert-stage">
-          <option value="qualification">Qualification</option>
-          <option value="discovery">Discovery</option>
-          <option value="proposal">Proposal</option>
-        </select>
-      </label>
       <div class="p3-modal-foot">
         <button class="btn btn-outline" data-close="modal-convert" type="button">Cancel</button>
         <button class="btn" type="submit">Convert &amp; Create Deal</button>

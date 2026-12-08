@@ -33,10 +33,8 @@
       <td style="font-size:.82rem;">{{ l.created_at[:10] if l.created_at else '' }}</td>
       <td>
         {% if l.status not in ['converted','disqualified'] and can('manage_pipeline') %}
-        <form method="post" action="{{ url_for('pipeline.lead_convert', lead_id=l.id) }}" style="display:inline;">
-          <button class="btn" style="padding:4px 10px;font-size:.78rem;"
-                  onclick="return confirm('Convert {{ l.company_name }} to an account?')">Convert</button>
-        </form>
+        <button class="btn" style="padding:4px 10px;font-size:.78rem;"
+                onclick="openConvertModal('{{ l.id }}', '{{ l.company_name | replace("'", "\\'") }}')">Convert</button>
         {% endif %}
       </td>
     </tr>
@@ -46,4 +44,60 @@
     </tbody>
   </table>
 </div>
+
+{# ── Convert modal ──────────────────────────────────────────────────────── #}
+<div id="convert-modal" style="display:none;position:fixed;inset:0;z-index:200;
+     background:rgba(2,10,40,.72);backdrop-filter:blur(6px);
+     align-items:center;justify-content:center;">
+  <div class="card" style="width:420px;max-width:95vw;padding:28px 28px 24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+      <h2 style="margin:0;font-size:1.1rem;">Convert Lead to Opportunity</h2>
+      <button onclick="closeConvertModal()" style="background:none;border:none;color:var(--text-muted);font-size:1.4rem;cursor:pointer;line-height:1;">&times;</button>
+    </div>
+    <p style="margin:0 0 16px;font-size:.88rem;color:var(--text-muted);">
+      Converting <strong id="convert-company-name"></strong>
+    </p>
+    <form id="convert-form" method="post" style="display:grid;gap:14px;">
+      <label style="font-size:.85rem;color:var(--text-muted);">Opportunity Name *
+        <input type="text" name="opportunity_name" id="convert-opp-name" required
+               style="width:100%;margin-top:4px;padding:9px 12px;border:1px solid var(--border);
+                      border-radius:8px;background:rgba(255,255,255,0.07);color:var(--text);font-size:.9rem;">
+      </label>
+      <label style="font-size:.85rem;color:var(--text-muted);">Deal Amount (K)
+        <input type="number" name="amount" min="0" step="1000" value="0"
+               style="width:100%;margin-top:4px;padding:9px 12px;border:1px solid var(--border);
+                      border-radius:8px;background:rgba(255,255,255,0.07);color:var(--text);font-size:.9rem;">
+      </label>
+      <label style="font-size:.85rem;color:var(--text-muted);">Initial Stage
+        <select name="stage"
+                style="width:100%;margin-top:4px;padding:9px 12px;border:1px solid var(--border);
+                       border-radius:8px;background:rgba(4,14,44,.85);color:var(--text);font-size:.9rem;">
+          <option value="qualification">Qualification</option>
+          <option value="discovery">Discovery</option>
+          <option value="proposal">Proposal</option>
+        </select>
+      </label>
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button class="btn" type="submit" style="flex:1;">Convert &amp; Create Deal</button>
+        <button type="button" onclick="closeConvertModal()" class="btn btn-outline">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openConvertModal(leadId, companyName) {
+  document.getElementById('convert-company-name').textContent = companyName;
+  document.getElementById('convert-opp-name').value = companyName + ' — New Opportunity';
+  document.getElementById('convert-form').action = '/pipeline/leads/' + leadId + '/convert';
+  const modal = document.getElementById('convert-modal');
+  modal.style.display = 'flex';
+}
+function closeConvertModal() {
+  document.getElementById('convert-modal').style.display = 'none';
+}
+document.getElementById('convert-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeConvertModal();
+});
+</script>
 {% endblock %}

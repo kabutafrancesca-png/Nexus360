@@ -51,9 +51,7 @@
     fillSelect($('filter-opp-owner'), meta.users, 'id', 'full_name', 'All Owners');
     fillSelect($('opp-account'), meta.accounts, 'id', 'company_name');
     fillSelect($('opp-product'), meta.products, 'id', 'name', '-- Optional --');
-    fillSelect($('opp-owner'), meta.users, 'id', 'full_name');
     fillSelect($('lead-vertical'), meta.verticals, 'id', 'name', '-- Select --');
-    fillSelect($('lead-owner'), meta.users, 'id', 'full_name');
     fillSelect($('convert-existing-account'), meta.accounts, 'id', 'company_name', '+ Create new Account from Lead');
     fillSelect($('convert-product'), meta.products, 'id', 'name', '-- Optional --');
 
@@ -61,10 +59,7 @@
     $('opp-stage').innerHTML = stageOpts;
     $('detail-stage-select').innerHTML = stageOpts;
 
-    if (meta.current_user && meta.current_user.id) {
-      $('opp-owner').value = meta.current_user.id;
-      $('lead-owner').value = meta.current_user.id;
-    }
+
   }
 
   function bindEvents() {
@@ -320,7 +315,6 @@
     $('opp-stage').disabled = Boolean(opp);
     $('opp-amount').value = opp ? opp.amount : 50000;
     $('opp-close').value = opp && opp.expected_close ? opp.expected_close.slice(0, 10) : '';
-    $('opp-owner').value = opp && opp.owner_id ? opp.owner_id : (meta.current_user?.id || '');
     openModal('modal-opp');
   }
 
@@ -334,7 +328,6 @@
       stage: $('opp-stage').value,
       amount: Number($('opp-amount').value || 0),
       expected_close: $('opp-close').value || null,
-      owner_id: $('opp-owner').value || null,
     };
     try {
       if (id) {
@@ -418,8 +411,7 @@
     $('lead-vertical').value = lead && lead.vertical_id ? lead.vertical_id : '';
     $('lead-source').value = lead && lead.source ? lead.source : 'website';
     $('lead-status').value = lead ? (lead.status === 'converted' ? 'qualified' : lead.status) : 'new';
-    $('lead-score').value = lead ? (lead.score ?? 50) : 50;
-    $('lead-owner').value = lead && lead.owner_id ? lead.owner_id : (meta.current_user?.id || '');
+
     $('lead-notes').value = lead ? (lead.notes || '') : '';
     openModal('modal-lead');
   }
@@ -435,8 +427,6 @@
       vertical_id: $('lead-vertical').value || null,
       source: $('lead-source').value,
       status: $('lead-status').value,
-      score: Number($('lead-score').value || 0),
-      owner_id: $('lead-owner').value || null,
       notes: $('lead-notes').value.trim(),
     };
     try {

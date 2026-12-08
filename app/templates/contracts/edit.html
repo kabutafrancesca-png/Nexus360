@@ -7,7 +7,7 @@
   <label class="field">Expiry<input type="date" name="expiry_date" value="{{ c.expiry_date|d if c.expiry_date }}"></label>
   {% if can('view_pricing') %}<label class="field">Annual value<input type="number" step="0.01" name="annual_value" value="{{ c.annual_value or '' }}"></label>
   <label class="field">Discount % (changing it resets approval)<input type="number" step="0.01" name="discount_pct" value="{{ c.discount_pct or '' }}"></label>{% endif %}
-  <label class="field">Currency<input name="currency" value="{{ c.currency or 'USD' }}"></label>
+  <label class="field">Currency<input name="currency" value="{{ c.currency or 'ZMW' }}"></label>
   <label class="field"><span>Auto-renew</span><span><input type="checkbox" name="auto_renew" style="width:auto" {{ 'checked' if c.auto_renew }}> renew automatically</span></label>
   <label class="field span2">SLA commitments<textarea name="sla_terms">{{ c.sla_terms or '' }}</textarea></label>
   <label class="field span2">Contract body (HTML) — saving a change creates a new version<textarea name="body_html" style="min-height:340px;font-family:monospace;font-size:.82rem">{{ version.body_html if version and version.body_html else '' }}</textarea></label>

@@ -17,13 +17,17 @@ def index():
                         JOIN accounts a ON a.id = r.account_id JOIN products p ON p.id = r.product_id
                         WHERE r.status = 'suggested' ORDER BY r.priority_score DESC""")
     alerts = []
-    for a in query_all("SELECT id, company_name FROM accounts WHERE status != 'churned'"):
+    all_accounts = query_all("SELECT id, company_name FROM accounts WHERE status != 'churned' ORDER BY company_name")
+    rec_account_ids = {r["account_id"] for r in recs}
+    for a in all_accounts:
         for u in engine.usage_summary(a["id"]):
             if u["status"] in ("threshold", "approaching"):
                 alerts.append(dict(u, account_id=a["id"], company_name=a["company_name"]))
+    # accounts with no current recommendations (new accounts, no usage data yet)
+    no_recs = [a for a in all_accounts if a["id"] not in rec_account_ids]
     audit("view", "crosssell_dashboard")
     return render_template("crosssell/index.html", title="Cross-Sell Engine", recs=recs, roi=engine.roi_summary(),
-                           alerts=alerts[:12], rules=engine.RULES)
+                           alerts=alerts[:12], rules=engine.RULES, no_recs=no_recs)
 
 
 @bp.route("/run/<account_id>", methods=["POST"])

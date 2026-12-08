@@ -318,7 +318,7 @@ CREATE TABLE IF NOT EXISTS contracts (
   effective_date  TEXT,
   expiry_date     TEXT,
   annual_value    REAL,
-  currency        TEXT NOT NULL DEFAULT 'USD',
+  currency        TEXT NOT NULL DEFAULT 'ZMW',
   current_version INTEGER NOT NULL DEFAULT 1,
   pdf_path        TEXT,
   erp_ref         TEXT,

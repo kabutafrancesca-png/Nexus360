@@ -63,13 +63,13 @@ def capability_required(cap: str):
 
 # ── Field-level masking ───────────────────────────────────────────────────────
 
-LOCK = "🔒 restricted"
+LOCK = ""
 
 
 def money(value, cap: str = "view_pricing", decimals: int = 0, prefix: str = "K"):
-    """Format currency in Zambian Kwacha (K), or a lock label when the role may not see pricing."""
+    """Format currency in Zambian Kwacha (K), or empty string when the role may not see pricing."""
     if not can(cap):
-        return LOCK
+        return ""
     if value in (None, ""):
         return "—"
     try:
@@ -80,7 +80,7 @@ def money(value, cap: str = "view_pricing", decimals: int = 0, prefix: str = "K"
 
 def pii(value, cap: str = "view_pii"):
     if not can(cap):
-        return "•••• (restricted)"
+        return ""
     return value if value not in (None, "") else "—"
 
 
